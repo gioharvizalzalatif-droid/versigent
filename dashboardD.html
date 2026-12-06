@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Tracking Output All Project</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        /* --- GLOBAL & RESET --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f9; color: #333; }
+        
+        /* --- HEADER PROFESIONAL --- */
+                .top-header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            
+            /* TAMBAHKAN 3 BARIS INI AGAR HEADER NEMPEL DI ATAS */
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .header-icon {
+            background-color: rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .header-title h1 { font-size: 22px; font-weight: 600; letter-spacing: 1px; }
+        .header-title p { font-size: 12px; color: #a9cce3; margin-top: 4px; }
+        
+        .header-right { display: flex; align-items: center; gap: 20px; }
+        .user-info { text-align: right; font-size: 13px; }
+        .user-info span { display: block; }
+        .user-info .role-badge {
+            background-color: #f1c40f; color: #333; 
+            padding: 2px 8px; border-radius: 12px; 
+            font-size: 10px; font-weight: bold; text-transform: uppercase; display: inline-block; margin-top: 4px;
+        }
+
+        /* --- KONTEN UTAMA --- */
+        .container { max-width: 100%; padding: 0 30px 30px 30px; }
+        .card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border: 1px solid #e0e0e0; }
+        
+        /* --- TABEL MODERN --- */
+        .table-wrapper { overflow-x: auto; border-radius: 8px; border: 1px solid #e0e0e0; background: white; }
+        table { border-collapse: collapse; width: 100%; min-width: 2000px; font-size: 13px; }
+        th, td { border-bottom: 1px solid #e0e0e0; padding: 12px 10px; text-align: left; white-space: nowrap; }
+        th { background-color: #f8f9fa; font-weight: 600; text-align: center; vertical-align: middle; color: #495057; border-bottom: 2px solid #dee2e6;}
+        tr:hover { background-color: #f1f8ff; }
+        
+        /* Styling Baris Total */
+        tfoot td { background-color: #2a5298; color: white; font-weight: bold; font-size: 14px; border-top: 2px solid #1e3c72;}
+        tfoot .total-label { text-align: right; padding-right: 15px; }
+        
+        /* --- BUTTONS --- */
+        .btn { border: none; cursor: pointer; padding: 8px 15px; border-radius: 5px; font-size: 12px; font-weight: 600; transition: 0.2s; text-transform: uppercase;}
+        .btn:hover { opacity: 0.9; box-shadow: 0 2px 5px rgba(0,0,0,0.2);}
+        .btn-primary { background-color: #3498db; color: white; }
+        .btn-success { background-color: #2ecc71; color: white; }
+        .btn-warning { background-color: #f1c40f; color: #333; }
+        .btn-danger { background-color: #e74c3c; color: white; }
+        .btn-sm { padding: 5px 10px; font-size: 11px; margin-bottom: 2px;}
+        
+        /* --- FORM STYLING --- */
+        .grid-form { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 15px;}
+        input, select { padding: 10px; border: 1px solid #ced4da; border-radius: 5px; font-size: 13px; width: 100%; transition: border-color 0.2s;}
+        input:focus { border-color: #3498db; outline: none; }
+        
+        /* --- MODAL --- */
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.6); }
+        .modal-content { background-color: #fefefe; margin: 5% auto; padding: 25px; border: none; width: 80%; max-width: 800px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 10px;}
+        .modal-header h3 { color: #2a5298; }
+        .close { color: #aaa; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .close:hover { color: #333; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { font-weight: 600; font-size: 12px; margin-bottom: 5px; display: block; color: #555; }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER PROFESIONAL -->
+    <header class="top-header">
+        <div class="header-left">
+            <!-- Ikon Box/Project -->
+            <div class="header-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                    <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                </svg>
+            </div>
+            <div class="header-title">
+                <h1>Tracking Output All Project</h1>
+                <p>Production & Shipment Monitoring System</p>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <div class="user-info">
+                <span id="user-email">Loading...</span>
+                <span class="role-badge" id="user-role">-</span>
+            </div>
+            <button class="btn btn-danger" onclick="logout()">Logout</button>
+        </div>
+    </header>
+
+    <!-- KONTEN UTAMA -->
+    <div class="container">
+        
+        <!-- ENGINEER: Upload Excel -->
+        <div id="import-area" class="card" style="display:none;">
+            <h3 style="margin-bottom: 10px; color: #2a5298;">Upload File Excel (XLSX / CSV)</h3>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <input type="file" id="excel-file" accept=".xlsx, .xls, .csv" style="width: auto; padding: 5px;">
+                <button class="btn btn-success" onclick="uploadExcel()">Upload & Proses</button>
+            </div>
+            <p id="upload-status" style="color: #3498db; font-weight: bold; margin-top: 10px; font-size: 13px;"></p>
+        </div>
+
+        <!-- ENGINEER: Form Manual -->
+        <div id="form-area" class="card" style="display:none;">
+            <h3 style="margin-bottom: 15px; color: #2a5298;">Tambah Data Project Manual</h3>
+            <div class="grid-form">
+                <input type="text" id="cpn" placeholder="CPN">
+                <input type="text" id="apn" placeholder="APN">
+                <input type="text" id="size_harness" placeholder="Size Harness (BIG/SMALL/BATT)">
+                <input type="text" id="desc" placeholder="Description">
+                <input type="number" id="po_qty" placeholder="PO Qty">
+                <input type="number" id="skel" placeholder="WIP Skeleton">
+                <input type="number" id="finish" placeholder="WIP Finish Construction">
+                <input type="number" id="keystation" placeholder="WIP Keystation">
+                <input type="number" id="manual" placeholder="WIP Manual Check">
+                <input type="number" id="ready" placeholder="Ready to Ship">
+                <input type="text" id="remarks" placeholder="Remarks">
+            </div>
+            <button class="btn btn-primary" onclick="tambahData()">Simpan Data</button>
+        </div>
+
+        <!-- TABEL DATA -->
+        <div class="table-wrapper">
+            <table>
+                <thead id="table-head"></thead>
+                <tbody id="table-body"></tbody>
+                <tfoot id="table-foot"></tfoot>
+            </table>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT DATA -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Edit Data Project</h3>
+                <span class="close" onclick="tutupModal()">&times;</span>
+            </div>
+            
+            <input type="hidden" id="edit-id">
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div class="form-group">
+                    <label>CPN</label>
+                    <input type="text" id="edit-cpn">
+                </div>
+                <div class="form-group">
+                    <label>APN</label>
+                    <input type="text" id="edit-apn">
+                </div>
+                <div class="form-group">
+                    <label>Size Harness</label>
+                    <input type="text" id="edit-size_harness">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <input type="text" id="edit-desc">
+                </div>
+                <div class="form-group">
+                    <label>PO Qty</label>
+                    <input type="number" id="edit-po_qty">
+                </div>
+                <div class="form-group">
+                    <label>Ready to Ship</label>
+                    <input type="number" id="edit-ready">
+                </div>
+                <div class="form-group">
+                    <label>WIP Skeleton</label>
+                    <input type="number" id="edit-skel">
+                </div>
+                <div class="form-group">
+                    <label>WIP Finish Construction</label>
+                    <input type="number" id="edit-finish">
+                </div>
+                <div class="form-group">
+                    <label>WIP Keystation</label>
+                    <input type="number" id="edit-keystation">
+                </div>
+                <div class="form-group">
+                    <label>WIP Manual Electrical Check</label>
+                    <input type="number" id="edit-manual">
+                </div>
+                <div class="form-group" style="grid-column: span 2;">
+                    <label>Remarks</label>
+                    <textarea id="edit-remarks" style="width: 100%; padding: 10px; border: 1px solid #ced4da; border-radius: 5px; font-size: 13px; height: 80px; font-family: inherit;"></textarea>
+                </div>
+            </div>
+
+            <button class="btn btn-success" onclick="simpanEdit()" style="width: 100%; margin-top: 15px; font-size: 14px; padding: 12px;">Simpan Perubahan</button>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://zecgtxqkkecnunjgiwxe.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InplY2d0eHFra2VjbnVuamdpd3hlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTM0NjAsImV4cCI6MjExMTk4OTQ2MH0.8OpT0x7YEJt8Qp5lqPmcW5w2a55ZV2WIgM_5EVMbo_M';
+        
+        const { createClient } = supabase;
+        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        
+        let daftarTanggal = [];
+
+        async function checkUser() {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) { window.location.href = 'index.html'; return; }
+            document.getElementById('user-email').innerText = user.email;
+
+            const { data: profile } = await supabaseClient.from('profiles').select('role').eq('id', user.id).single();
+            if (profile) {
+                document.getElementById('user-role').innerText = profile.role;
+                if (profile.role === 'engineer') {
+                    document.getElementById('form-area').style.display = 'block';
+                    document.getElementById('import-area').style.display = 'block';
+                }
+            }
+            loadData();
+        }
+
+        async function loadData() {
+            const { data: projects, error: errP } = await supabaseClient.from('projects').select('*').order('no_urut', { ascending: true });
+            if (errP) { alert(errP.message); return; }
+
+            const { data: shipments } = await supabaseClient.from('shipments').select('*');
+            
+            daftarTanggal = [...new Set(shipments.map(s => s.tanggal_kirim))].sort();
+            
+            renderHeader();
+            renderBody(projects, shipments);
+            renderFooter(projects, shipments); 
+        }
+
+        function renderHeader() {
+            const thead = document.getElementById('table-head');
+            let html = `
+                <tr>
+                    <th rowspan="2">No</th>
+                    <th rowspan="2">CPN</th>
+                    <th rowspan="2">APN</th>
+                    <th rowspan="2">Size Harness</th>
+                    <th rowspan="2">DESC</th>
+                    <th rowspan="2">PO Qty</th>
+                    <th colspan="${daftarTanggal.length || 1}">Shipped</th>
+                    <th rowspan="2">Total<br>Shipped</th>
+                    <th rowspan="2">Gap</th>
+                    <th rowspan="2">WIP<br>Skeleton</th>
+                    <th rowspan="2">WIP<br>Finish</th>
+                    <th rowspan="2">WIP<br>Keystation</th>
+                    <th rowspan="2">WIP<br>Manual</th>
+                    <th rowspan="2">Ready<br>to Ship</th>
+                    <th rowspan="2">Remarks</th>
+                    <th rowspan="2">Aksi</th>
+                </tr>
+                <tr>
+            `;
+            if (daftarTanggal.length === 0) {
+                html += `<th style="background-color: #e9ecef; font-size: 11px;">Belum ada data</th>`;
+            } else {
+                daftarTanggal.forEach(tgl => {
+                    const d = new Date(tgl);
+                    const formatTgl = `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+                    html += `<th style="background-color: #e9ecef; font-size: 11px;">${formatTgl}</th>`;
+                });
+            }
+            html += `</tr>`;
+            thead.innerHTML = html;
+        }
+
+        function renderBody(projects, shipments) {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+
+            projects.forEach((row, index) => {
+                const myShipments = shipments.filter(s => s.project_id === row.id);
+                const totalShipped = myShipments.reduce((sum, s) => sum + s.qty, 0);
+                const gap = (row.po_qty || 0) - totalShipped;
+
+                let trHtml = `
+                    <td>${row.no_urut || index + 1}</td>
+                    <td><strong>${row.cpn}</strong></td>
+                    <td>${row.apn || '-'}</td>
+                    <td><span style="background:#e3f2fd; color:#1565c0; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:bold;">${row.size_harness || '-'}</span></td>
+                    <td>${row.desc_part || '-'}</td>
+                    <td>${row.po_qty || 0}</td>
+                `;
+
+                if (daftarTanggal.length === 0) {
+                    trHtml += `<td>-</td>`;
+                } else {
+                    daftarTanggal.forEach(tgl => {
+                        const shipment = myShipments.find(s => s.tanggal_kirim === tgl);
+                        trHtml += `<td>${shipment ? shipment.qty : ''}</td>`;
+                    });
+                }
+
+                trHtml += `
+                    <td><strong>${totalShipped}</strong></td>
+                    <td style="color: ${gap > 0 ? '#e74c3c' : '#2ecc71'}; font-weight: bold;">${gap}</td>
+                    <td>${row.wip_skeleton || 0}</td>
+                    <td>${row.wip_finish || 0}</td>
+                    <td>${row.wip_keystation || 0}</td>
+                    <td>${row.wip_manual_check || 0}</td>
+                    <td>${row.ready_to_ship || 0}</td>
+                    <td style="font-size: 11px; max-width: 300px; white-space: normal; color:#555;">${row.remarks || '-'}</td>
+                    <td>
+                        <button class="btn btn-warning btn-sm" onclick='bukaModalEdit(${JSON.stringify(row)})'>Edit</button>
+                        <button class="btn btn-primary btn-sm" onclick="tambahShipment(${row.id})">+ Kirim</button>
+                        <button class="btn btn-danger btn-sm" onclick="hapusData(${row.id})">Hapus</button>
+                    </td>
+                `;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = trHtml;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderFooter(projects, shipments) {
+            const tfoot = document.getElementById('table-foot');
+            
+            let totalPo = 0, totalWipSkeleton = 0, totalWipFinish = 0, totalWipKeystation = 0, totalWipManual = 0, totalReadyToShip = 0;
+            const totalPerTanggal = {}; 
+            daftarTanggal.forEach(tgl => totalPerTanggal[tgl] = 0);
+
+            let totalSemuaShipped = 0, totalGap = 0;
+
+            projects.forEach(row => {
+                totalPo += (row.po_qty || 0);
+                totalWipSkeleton += (row.wip_skeleton || 0);
+                totalWipFinish += (row.wip_finish || 0);
+                totalWipKeystation += (row.wip_keystation || 0);
+                totalWipManual += (row.wip_manual_check || 0);
+                totalReadyToShip += (row.ready_to_ship || 0);
+                
+                const myShipments = shipments.filter(s => s.project_id === row.id);
+                const rowTotalShipped = myShipments.reduce((sum, s) => sum + s.qty, 0);
+                totalSemuaShipped += rowTotalShipped;
+                totalGap += ((row.po_qty || 0) - rowTotalShipped);
+
+                daftarTanggal.forEach(tgl => {
+                    const shipment = myShipments.find(s => s.tanggal_kirim === tgl);
+                    if (shipment) totalPerTanggal[tgl] += shipment.qty;
+                });
+            });
+
+            let html = `
+                <tr>
+                    <td colspan="5" class="total-label">TOTAL KESELURUHAN</td>
+                    <td>${totalPo}</td>
+            `;
+
+            if (daftarTanggal.length === 0) {
+                html += `<td>-</td>`;
+            } else {
+                daftarTanggal.forEach(tgl => {
+                    html += `<td>${totalPerTanggal[tgl]}</td>`;
+                });
+            }
+
+            html += `
+                    <td>${totalSemuaShipped}</td>
+                    <td>${totalGap}</td>
+                    <td>${totalWipSkeleton}</td>
+                    <td>${totalWipFinish}</td>
+                    <td>${totalWipKeystation}</td>
+                    <td>${totalWipManual}</td>
+                    <td>${totalReadyToShip}</td>
+                    <td colspan="2"></td>
+                </tr>
+            `;
+            tfoot.innerHTML = html;
+        }
+
+        function bukaModalEdit(row) {
+            document.getElementById('edit-id').value = row.id;
+            document.getElementById('edit-cpn').value = row.cpn || '';
+            document.getElementById('edit-apn').value = row.apn || '';
+            document.getElementById('edit-size_harness').value = row.size_harness || '';
+            document.getElementById('edit-desc').value = row.desc_part || '';
+            document.getElementById('edit-po_qty').value = row.po_qty || 0;
+            document.getElementById('edit-skel').value = row.wip_skeleton || 0;
+            document.getElementById('edit-finish').value = row.wip_finish || 0;
+            document.getElementById('edit-keystation').value = row.wip_keystation || 0;
+            document.getElementById('edit-manual').value = row.wip_manual_check || 0;
+            document.getElementById('edit-ready').value = row.ready_to_ship || 0;
+            document.getElementById('edit-remarks').value = row.remarks || '';
+            
+            document.getElementById('editModal').style.display = 'block';
+        }
+
+        function tutupModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+
+        async function simpanEdit() {
+            const id = document.getElementById('edit-id').value;
+            const { error } = await supabaseClient.from('projects').update({
+                cpn: document.getElementById('edit-cpn').value,
+                apn: document.getElementById('edit-apn').value,
+                size_harness: document.getElementById('edit-size_harness').value,
+                desc_part: document.getElementById('edit-desc').value,
+                po_qty: parseInt(document.getElementById('edit-po_qty').value) || 0,
+                wip_skeleton: parseInt(document.getElementById('edit-skel').value) || 0,
+                wip_finish: parseInt(document.getElementById('edit-finish').value) || 0,
+                wip_keystation: parseInt(document.getElementById('edit-keystation').value) || 0,
+                wip_manual_check: parseInt(document.getElementById('edit-manual').value) || 0,
+                ready_to_ship: parseInt(document.getElementById('edit-ready').value) || 0,
+                remarks: document.getElementById('edit-remarks').value
+            }).eq('id', id);
+
+            if (error) alert("Gagal update: " + error.message);
+            else { tutupModal(); loadData(); }
+        }
+
+        window.onclick = function(event) {
+            const modal = document.getElementById('editModal');
+            if (event.target == modal) { tutupModal(); }
+        }
+
+        async function tambahShipment(projectId) {
+            const tgl = prompt("Masukkan Tanggal Kirim (Format: YYYY-MM-DD):");
+            if (!tgl) return;
+            const qty = prompt("Masukkan Jumlah (Qty):");
+            if (!qty || isNaN(qty)) return;
+            const { error } = await supabaseClient.from('shipments').insert([{ project_id: projectId, tanggal_kirim: tgl, qty: parseInt(qty) }]);
+            if (error) alert("Gagal: " + error.message);
+            else loadData();
+        }
+
+        async function tambahData() {
+            const cpn = document.getElementById('cpn').value;
+            if (!cpn) { alert("CPN wajib diisi"); return; }
+
+            const { error } = await supabaseClient.from('projects').insert([{
+                no_urut: Math.floor(Math.random() * 1000),
+                cpn: cpn,
+                apn: document.getElementById('apn').value,
+                size_harness: document.getElementById('size_harness').value,
+                desc_part: document.getElementById('desc').value,
+                po_qty: parseInt(document.getElementById('po_qty').value) || 0,
+                wip_skeleton: parseInt(document.getElementById('skel').value) || 0,
+                wip_finish: parseInt(document.getElementById('finish').value) || 0,
+                wip_keystation: parseInt(document.getElementById('keystation').value) || 0,
+                wip_manual_check: parseInt(document.getElementById('manual').value) || 0,
+                ready_to_ship: parseInt(document.getElementById('ready').value) || 0,
+                remarks: document.getElementById('remarks').value
+            }]);
+
+            if (error) alert("Gagal: " + error.message);
+            else { document.querySelectorAll('input').forEach(i => i.value = ''); loadData(); }
+        }
+
+        async function uploadExcel() {
+            const fileInput = document.getElementById('excel-file');
+            const status = document.getElementById('upload-status');
+            
+            if (fileInput.files.length === 0) { alert("Pilih file Excel dulu!"); return; }
+            status.innerText = "Membaca file...";
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+
+            reader.onload = async function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+                
+                status.innerText = `Memproses ${jsonData.length} baris data...`;
+                let berhasil = 0; let gagal = 0;
+
+                for (let i = 0; i < jsonData.length; i++) {
+                    const row = jsonData[i];
+                    const cpn = row.cpn || row.CPN || row['Part No'];
+                    if (!cpn) continue;
+
+                    const { data: projData, error: projErr } = await supabaseClient.from('projects').insert([{
+                        no_urut: parseInt(row.no) || i + 1,
+                        cpn: cpn,
+                        apn: row.apn || row.APN || '',
+                        size_harness: row.size_harness || row['Size Harness'] || row.kategori || row.KATEGORI || '',
+                        desc_part: row.desc_part || row.DESC || '',
+                        po_qty: parseInt(row.po_qty || row['PO Qty']) || 0,
+                        wip_skeleton: parseInt(row.wip_skeleton) || 0,
+                        wip_finish: parseInt(row.wip_finish_construction) || 0,
+                        wip_keystation: parseInt(row.wip_keystation) || 0,
+                        wip_manual_check: parseInt(row.wip_manual_electrical_check) || 0,
+                        ready_to_ship: parseInt(row.ready_to_ship) || 0,
+                        remarks: row.remarks || ''
+                    }]).select();
+
+                    if (projErr) { gagal++; continue; }
+                    berhasil++;
+                    const newProjectId = projData[0].id;
+
+                    for (const key in row) {
+                        if (key.toLowerCase().includes('shipped') && !key.toLowerCase().includes('total')) {
+                            const val = row[key];
+                            if (val && !isNaN(val) && parseInt(val) > 0) {
+                                const match = key.match(/\((.*?)\)/); 
+                                let tanggal = null;
+                                if (match && match[1]) {
+                                    const parts = match[1].split('/');
+                                    if (parts.length === 3) tanggal = `${parts[2]}-${parts[1]}-${parts[0]}`;
+                                }
+                                if (!tanggal) tanggal = new Date().toISOString().split('T')[0];
+
+                                await supabaseClient.from('shipments').insert([{
+                                    project_id: newProjectId, tanggal_kirim: tanggal, qty: parseInt(val)
+                                }]);
+                            }
+                        }
+                    }
+                }
+                status.style.color = '#2ecc71';
+                status.innerText = `Selesai! Berhasil: ${berhasil} baris, Gagal: ${gagal} baris.`;
+                fileInput.value = '';
+                loadData();
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        async function hapusData(id) {
+            if(!confirm("Yakin ingin menghapus project ini?")) return;
+            const { error } = await supabaseClient.from('projects').delete().eq('id', id);
+            if (error) alert("Gagal: " + error.message);
+            else loadData();
+        }
+
+        function logout() { supabaseClient.auth.signOut().then(() => window.location.href = 'index.html'); }
+        checkUser();
+    </script>
+</body>
+</html>

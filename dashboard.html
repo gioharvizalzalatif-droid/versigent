@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Tracking Output All Projects | Versigent</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f5f7;
+            color: #1f2937;
+            min-height: 100vh;
+        }
+
+        /* Top Navigation Header */
+        .top-header {
+            background: linear-gradient(135deg, #111111 0%, #222222 100%);
+            color: #ffffff;
+            padding: 14px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+            border-bottom: 3px solid #D47E27;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .logo-box {
+            background-color: #ffffff;
+            padding: 6px 12px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        .logo-box img {
+            max-height: 36px;
+            width: auto;
+            display: block;
+            object-fit: contain;
+        }
+
+        .header-divider {
+            width: 1px;
+            height: 34px;
+            background-color: rgba(255, 255, 255, 0.18);
+        }
+
+        .header-title h1 {
+            font-size: 19px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            color: #ffffff;
+        }
+
+        .header-title p {
+            font-size: 12px;
+            color: #f5a642;
+            margin-top: 2px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .user-info {
+            text-align: right;
+            font-size: 13px;
+        }
+
+        .user-info #user-email {
+            display: block;
+            font-weight: 600;
+            color: #f9fafb;
+        }
+
+        .role-badge {
+            background-color: rgba(212, 126, 39, 0.2);
+            color: #f5a642;
+            border: 1px solid rgba(212, 126, 39, 0.5);
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            display: inline-block;
+            margin-top: 4px;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1260px;
+            margin: 28px auto 56px;
+            padding: 0 24px;
+        }
+
+        /* Stats Strip */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 16px 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border-left: 4px solid #D47E27;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stat-card.dark-accent { border-left-color: #181818; }
+        .stat-card.green-accent { border-left-color: #1f7a4c; }
+        .stat-card.red-accent { border-left-color: #dc2626; }
+
+        .stat-label {
+            font-size: 11.5px;
+            color: #6b7280;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 800;
+            color: #111827;
+            margin-top: 4px;
+        }
+
+        .stat-sub {
+            font-size: 11.5px;
+            color: #6b7280;
+            margin-top: 2px;
+        }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background-color: rgba(212, 126, 39, 0.12);
+            color: #D47E27;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* Main Analytics Showcase */
+        .analytics-hero {
+            display: grid;
+            grid-template-columns: 1.65fr 1fr;
+            gap: 22px;
+            margin-bottom: 30px;
+        }
+
+        .analytics-card {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 22px 24px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+            border: 1px solid #eceff3;
+            border-top: 4px solid #D47E27;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .analytics-card.dark-top {
+            border-top-color: #181818;
+        }
+
+        .analytics-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .analytics-header h2 {
+            font-size: 17px;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .analytics-header p {
+            font-size: 12.5px;
+            color: #6b7280;
+            margin-top: 3px;
+        }
+
+        .legend-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .legend-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #374151;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            padding: 4px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .dot-orange { background-color: #D47E27; }
+        .dot-dark { background-color: #181818; }
+        .dot-amber { background-color: #f59e0b; }
+        .dot-gray { background-color: #d1d5db; }
+
+        .chart-box-line {
+            position: relative;
+            height: 265px;
+            width: 100%;
+        }
+
+        .overall-donut-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            flex-grow: 1;
+        }
+
+        .chart-box-donut {
+            position: relative;
+            width: 165px;
+            height: 165px;
+            margin: 6px auto 12px;
+        }
+
+        .donut-center-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .donut-percent {
+            font-size: 27px;
+            font-weight: 800;
+            color: #111827;
+            line-height: 1.1;
+        }
+
+        .donut-sub {
+            font-size: 11px;
+            font-weight: 600;
+            color: #6b7280;
+            margin-top: 2px;
+        }
+
+        .breakdown-list {
+            width: 100%;
+            border-top: 1px solid #f1f3f5;
+            padding-top: 12px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            text-align: center;
+        }
+
+        .breakdown-item {
+            background: #f9fafb;
+            border: 1px solid #eceff3;
+            border-radius: 8px;
+            padding: 8px 6px;
+        }
+
+        .breakdown-item .b-label {
+            font-size: 11px;
+            color: #6b7280;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .breakdown-item .b-val {
+            font-size: 14px;
+            font-weight: 700;
+            color: #111827;
+            margin-top: 3px;
+        }
+
+        /* Toolbar Section */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .section-heading h2 {
+            font-size: 20px;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .section-heading span {
+            font-size: 13px;
+            color: #6b7280;
+        }
+
+        .toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-box input {
+            padding: 10px 14px 10px 38px;
+            border: 1.5px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 13.5px;
+            width: 250px;
+            background-color: #ffffff;
+            color: #111827;
+            transition: all 0.2s ease;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #D47E27;
+            box-shadow: 0 0 0 3px rgba(212, 126, 39, 0.15);
+            width: 280px;
+        }
+
+        .search-box svg {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            stroke: #9ca3af;
+        }
+
+        /* Buttons */
+        .btn {
+            border: none;
+            cursor: pointer;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+        }
+
+        .btn:hover { transform: translateY(-1px); }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #D47E27 0%, #B86516 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 10px rgba(212, 126, 39, 0.25);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #e08930 0%, #c46d19 100%);
+            box-shadow: 0 6px 14px rgba(212, 126, 39, 0.35);
+        }
+
+        .btn-success { background-color: #1f7a4c; color: #ffffff; }
+        .btn-success:hover { background-color: #18633d; }
+
+        .btn-secondary { background-color: #e5e7eb; color: #374151; }
+        .btn-secondary:hover { background-color: #d1d5db; }
+
+        .btn-danger {
+            background-color: rgba(239, 68, 68, 0.14);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+        }
+
+        .btn-danger:hover {
+            background-color: #dc2626;
+            color: #ffffff;
+            border-color: #dc2626;
+        }
+
+        .btn-confirm-danger {
+            background-color: #dc2626;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+        }
+
+        .btn-confirm-danger:hover { background-color: #b91c1c; }
+
+        /* Add Project Form */
+        .form-card {
+            background: #ffffff;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+            border: 1px solid #eceff3;
+            border-top: 4px solid #D47E27;
+            margin-bottom: 28px;
+            display: none;
+            animation: fadeIn 0.25s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .form-header h3 {
+            color: #111827;
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+
+        .form-card input {
+            padding: 11px 14px;
+            border: 1.5px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            width: 100%;
+            color: #111827;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-card input:focus {
+            outline: none;
+            border-color: #D47E27;
+            box-shadow: 0 0 0 3px rgba(212, 126, 39, 0.15);
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        /* Project Grid & Cards */
+        .project-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 22px;
+        }
+
+        .project-card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 22px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border: 1px solid #eef0f3;
+            border-top: 4px solid #181818;
+            transition: all 0.25s ease;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .project-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
+            border-top-color: #D47E27;
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .project-card h3 {
+            color: #111827;
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1.3;
+        }
+
+        .project-card:hover h3 { color: #B86516; }
+
+        .project-badge {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #9a510e;
+            background-color: rgba(212, 126, 39, 0.14);
+            padding: 3px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .project-card p.desc {
+            color: #6b7280;
+            font-size: 13px;
+            line-height: 1.5;
+            margin-bottom: 14px;
+            flex-grow: 1;
+        }
+
+        .detail-metrics {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            background: #f9fafb;
+            border: 1px solid #eceff3;
+            border-radius: 8px;
+            padding: 8px 6px;
+            margin-bottom: 14px;
+            text-align: center;
+        }
+
+        .metric-cell .m-lbl {
+            font-size: 10px;
+            font-weight: 600;
+            color: #6b7280;
+            text-transform: uppercase;
+        }
+
+        .metric-cell .m-val {
+            font-size: 13px;
+            font-weight: 700;
+            color: #111827;
+            margin-top: 2px;
+        }
+
+        .metric-cell .m-val.orange { color: #B86516; }
+        .metric-cell .m-val.red { color: #dc2626; }
+
+        .progress-block {
+            margin-bottom: 14px;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 8px;
+            background-color: #eceff3;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #D47E27 0%, #f5a642 100%);
+            border-radius: 999px;
+            transition: width 0.4s ease;
+        }
+
+        .project-card .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #f1f3f5;
+            padding-top: 12px;
+            font-size: 12.5px;
+            color: #6b7280;
+        }
+
+        .open-link {
+            color: #D47E27;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: transform 0.2s;
+        }
+
+        .project-card:hover .open-link {
+            transform: translateX(4px);
+            color: #B86516;
+        }
+
+        /* Empty / Loading State */
+        .state-box {
+            grid-column: 1 / -1;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 48px 24px;
+            text-align: center;
+            color: #6b7280;
+            border: 1px dashed #d1d5db;
+        }
+
+        /* Logout Confirmation Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(17, 17, 17, 0.65);
+            backdrop-filter: blur(3px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            z-index: 2000;
+            animation: fadeOverlay 0.2s ease;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        @keyframes fadeOverlay {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 400px;
+            border-radius: 14px;
+            padding: 26px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+            border-top: 4px solid #D47E27;
+            text-align: center;
+            animation: popModal 0.22s ease;
+        }
+
+        @keyframes popModal {
+            from { opacity: 0; transform: scale(0.94) translateY(8px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-icon {
+            width: 52px;
+            height: 52px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            background-color: rgba(212, 126, 39, 0.14);
+            color: #D47E27;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-card h3 {
+            font-size: 19px;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 8px;
+        }
+
+        .modal-card p {
+            font-size: 13.5px;
+            color: #6b7280;
+            line-height: 1.55;
+            margin-bottom: 22px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .modal-actions .btn {
+            flex: 1;
+            padding: 11px 16px;
+        }
+
+        /* Responsive */
+        @media (max-width: 960px) {
+            .analytics-hero { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            .top-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 14px;
+                padding: 14px 20px;
+            }
+            .header-right {
+                width: 100%;
+                justify-content: space-between;
+            }
+            .user-info { text-align: left; }
+            .form-grid { grid-template-columns: 1fr; }
+            .search-box input, .search-box input:focus { width: 100%; }
+            .breakdown-list { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header class="top-header">
+        <div class="header-left">
+            <div class="logo-box">
+                <img src="versigent-logo.png" alt="Versigent Logo">
+            </div>
+            <div class="header-divider"></div>
+            <div class="header-title">
+                <h1>Tracking Output All Projects</h1>
+                <p>Project Production &amp; Shipment Monitoring</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="user-info">
+                <span id="user-email">Loading account...</span>
+                <span class="role-badge" id="user-role">-</span>
+            </div>
+            <button class="btn btn-danger" onclick="openLogoutModal()">Logout</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Detailed Summary Strip -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div>
+                    <div class="stat-label">Total Projects</div>
+                    <div class="stat-value" id="total-projects">0</div>
+                    <div class="stat-sub" id="total-items-sub">0 registered part items</div>
+                </div>
+                <div class="stat-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="stat-card dark-accent">
+                <div>
+                    <div class="stat-label">Total Order (All)</div>
+                    <div class="stat-value" id="all-order-qty">0</div>
+                    <div class="stat-sub">Combined PO across projects</div>
+                </div>
+                <div class="stat-icon" style="background-color: rgba(24, 24, 24, 0.08); color: #181818;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 11l3 3L22 4"></path>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="stat-card green-accent">
+                <div>
+                    <div class="stat-label">Ready Percentage (All)</div>
+                    <div class="stat-value" id="all-ready-pct">0%</div>
+                    <div class="stat-sub" id="all-ready-sub">0 ready out of 0 order</div>
+                </div>
+                <div class="stat-icon" style="background-color: rgba(31, 122, 76, 0.12); color: #1f7a4c;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+                        <polyline points="16 7 22 7 22 13"></polyline>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="stat-card red-accent">
+                <div>
+                    <div class="stat-label">Total Gap (Remaining)</div>
+                    <div class="stat-value" id="all-gap-qty" style="color:#dc2626;">0</div>
+                    <div class="stat-sub" id="all-shipped-sub">Shipped: 0 units</div>
+                </div>
+                <div class="stat-icon" style="background-color: rgba(220, 38, 38, 0.12); color: #dc2626;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN SECTION: ALL PROJECTS READINESS CURVE & READY/SHIPPED/GAP BREAKDOWN -->
+        <section class="analytics-hero">
+            <div class="analytics-card">
+                <div class="analytics-header">
+                    <div>
+                        <h2>Readiness, Shipment &amp; WIP Curve Across Projects</h2>
+                        <p>Hover over any curve point to inspect percentages and unit counts per project</p>
+                    </div>
+                    <div class="legend-row">
+                        <span class="legend-pill"><span class="dot dot-orange"></span> Ready (%)</span>
+                        <span class="legend-pill"><span class="dot dot-dark"></span> Shipped (%)</span>
+                        <span class="legend-pill"><span class="dot dot-amber"></span> WIP (%)</span>
+                    </div>
+                </div>
+                <div class="chart-box-line">
+                    <canvas id="allProjectsCurveChart"></canvas>
+                </div>
+            </div>
+
+            <div class="analytics-card dark-top">
+                <div class="analytics-header">
+                    <div>
+                        <h2>Overall Readiness Breakdown</h2>
+                        <p>Ready to Ship, Shipped, and Gap relative to Total Order</p>
+                    </div>
+                </div>
+                <div class="overall-donut-wrap">
+                    <div class="chart-box-donut">
+                        <canvas id="overallBreakdownDonut"></canvas>
+                        <div class="donut-center-text">
+                            <div class="donut-percent" id="donut-percent-text">0%</div>
+                            <div class="donut-sub">Ready to Ship</div>
+                        </div>
+                    </div>
+                    <div class="breakdown-list">
+                        <div class="breakdown-item">
+                            <div class="b-label"><span class="dot dot-orange"></span> Ready</div>
+                            <div class="b-val" id="meta-ready-qty">0</div>
+                        </div>
+                        <div class="breakdown-item">
+                            <div class="b-label"><span class="dot dot-dark"></span> Shipped</div>
+                            <div class="b-val" id="meta-shipped-qty">0</div>
+                        </div>
+                        <div class="breakdown-item">
+                            <div class="b-label"><span class="dot dot-gray"></span> Gap</div>
+                            <div class="b-val" id="meta-gap-qty" style="color:#dc2626;">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ADD PROJECT FORM (ENGINEER ONLY) -->
+        <div id="form-area" class="form-card">
+            <div class="form-header">
+                <h3>Add New Project</h3>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="new-project-name">Project Name *</label>
+                    <input type="text" id="new-project-name" placeholder="Example: VF5NP RHD">
+                </div>
+                <div class="form-group">
+                    <label for="new-project-desc">Short Description</label>
+                    <input type="text" id="new-project-desc" placeholder="Example: Phase 1 output production & shipment tracking">
+                </div>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-secondary" onclick="toggleForm(false)">Cancel</button>
+                <button class="btn btn-success" onclick="tambahProject()">Save Project</button>
+            </div>
+        </div>
+
+        <!-- PROJECT LIST TOOLBAR -->
+        <div class="toolbar">
+            <div class="section-heading">
+                <h2>Project Progress Details</h2>
+                <span>Click a project card to open production, WIP, and shipment schedules</span>
+            </div>
+
+            <div class="toolbar-actions">
+                <div class="search-box">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="search-input" placeholder="Search name or description..." oninput="filterProjects()">
+                </div>
+
+                <div id="btn-area" style="display: none;">
+                    <button class="btn btn-primary" onclick="toggleForm(true)">+ Create New Project</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PROJECT LIST -->
+        <div class="project-grid" id="project-list">
+            <div class="state-box">Loading projects...</div>
+        </div>
+    </div>
+
+    <!-- LOGOUT CONFIRMATION MODAL -->
+    <div id="logout-modal" class="modal-overlay" onclick="handleBackdropClick(event)">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="logout-modal-title">
+            <div class="modal-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+            </div>
+            <h3 id="logout-modal-title">Confirm Logout</h3>
+            <p>Are you sure you want to sign out of your current session and return to the login page?</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeLogoutModal()">Cancel</button>
+                <button type="button" id="confirm-logout-btn" class="btn btn-confirm-danger" onclick="confirmLogout()">Yes, Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://zecgtxqkkecnunjgiwxe.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InplY2d0eHFra2VjbnVuamdpd3hlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTM0NjAsImV4cCI6MjExMTk4OTQ2MH0.8OpT0x7YEJt8Qp5lqPmcW5w2a55ZV2WIgM_5EVMbo_M';
+
+        const { createClient } = supabase;
+        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let allProjects = [];
+        let curveChart = null;
+        let donutChart = null;
+
+        function toggleForm(show) {
+            const formArea = document.getElementById('form-area');
+            formArea.style.display = show ? 'block' : 'none';
+            if (show) {
+                document.getElementById('new-project-name').focus();
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function openLogoutModal() {
+            const modal = document.getElementById('logout-modal');
+            const confirmBtn = document.getElementById('confirm-logout-btn');
+            confirmBtn.disabled = false;
+            confirmBtn.innerText = 'Yes, Logout';
+            modal.classList.add('active');
+        }
+
+        function closeLogoutModal() {
+            document.getElementById('logout-modal').classList.remove('active');
+        }
+
+        function handleBackdropClick(event) {
+            if (event.target.id === 'logout-modal') {
+                closeLogoutModal();
+            }
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeLogoutModal();
+            }
+        });
+
+        async function checkUser() {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) {
+                window.location.href = 'index.html';
+                return;
+            }
+            document.getElementById('user-email').innerText = user.email;
+
+            const { data: profile } = await supabaseClient
+                .from('profiles')
+                .select('role')
+                .eq('id', user.id)
+                .single();
+
+            if (profile) {
+                document.getElementById('user-role').innerText = profile.role;
+                if (profile.role === 'engineer') {
+                    document.getElementById('btn-area').style.display = 'block';
+                }
+            }
+            loadProjects();
+        }
+
+        async function loadProjects() {
+            const list = document.getElementById('project-list');
+
+            const [{ data: masterData, error: errM }, { data: itemsData }, { data: shipData }] = await Promise.all([
+                supabaseClient.from('master_projects').select('*').order('created_at', { ascending: false }),
+                supabaseClient.from('projects').select('id, project_id, po_qty, ready_to_ship, wip_skeleton, wip_finish, wip_keystation, wip_manual_check'),
+                supabaseClient.from('shipments').select('project_id, qty')
+            ]);
+
+            if (errM) {
+                list.innerHTML = `<div class="state-box" style="color:#dc2626;">Error loading data: ${escapeHtml(errM.message)}</div>`;
+                return;
+            }
+
+            const projects = masterData || [];
+            const items = itemsData || [];
+            const shipments = shipData || [];
+
+            const shipByItemId = {};
+            shipments.forEach(s => {
+                shipByItemId[s.project_id] = (shipByItemId[s.project_id] || 0) + (s.qty || 0);
+            });
+
+            let grandOrder = 0;
+            let grandReady = 0;
+            let grandShipped = 0;
+
+            allProjects = projects.map(proj => {
+                const projItems = items.filter(it => String(it.project_id) === String(proj.id));
+                let totalOrder = 0;
+                let totalReady = 0;
+                let totalShipped = 0;
+                let totalWip = 0;
+
+                projItems.forEach(it => {
+                    totalOrder += (it.po_qty || 0);
+                    totalReady += (it.ready_to_ship || 0);
+                    totalShipped += (shipByItemId[it.id] || 0);
+                    totalWip += (it.wip_skeleton || 0) + (it.wip_finish || 0) + (it.wip_keystation || 0) + (it.wip_manual_check || 0);
+                });
+
+                const gap = Math.max(0, totalOrder - totalShipped);
+
+                grandOrder += totalOrder;
+                grandReady += totalReady;
+                grandShipped += totalShipped;
+
+                const readyPct = totalOrder > 0 ? Math.min(100, Number(((totalReady / totalOrder) * 100).toFixed(1))) : 0;
+                const shippedPct = totalOrder > 0 ? Math.min(100, Number(((totalShipped / totalOrder) * 100).toFixed(1))) : 0;
+                const wipPct = totalOrder > 0 ? Math.min(100, Number(((totalWip / totalOrder) * 100).toFixed(1))) : 0;
+
+                return {
+                    ...proj,
+                    itemCount: projItems.length,
+                    totalOrder,
+                    totalReady,
+                    totalShipped,
+                    totalWip,
+                    gap,
+                    readyPct,
+                    shippedPct,
+                    wipPct
+                };
+            });
+
+            const grandGap = Math.max(0, grandOrder - grandShipped);
+            const overallPct = grandOrder > 0 ? Math.min(100, Number(((grandReady / grandOrder) * 100).toFixed(1))) : 0;
+
+            document.getElementById('total-projects').innerText = allProjects.length;
+            document.getElementById('total-items-sub').innerText = `${items.length.toLocaleString('en-US')} registered part items`;
+            document.getElementById('all-order-qty').innerText = grandOrder.toLocaleString('en-US');
+            document.getElementById('all-ready-pct').innerText = overallPct + '%';
+            document.getElementById('all-ready-sub').innerText = `${grandReady.toLocaleString('en-US')} ready out of ${grandOrder.toLocaleString('en-US')} order`;
+            document.getElementById('all-gap-qty').innerText = grandGap.toLocaleString('en-US');
+            document.getElementById('all-shipped-sub').innerText = `Shipped: ${grandShipped.toLocaleString('en-US')} units`;
+
+            document.getElementById('donut-percent-text').innerText = overallPct + '%';
+            document.getElementById('meta-ready-qty').innerText = grandReady.toLocaleString('en-US');
+            document.getElementById('meta-shipped-qty').innerText = grandShipped.toLocaleString('en-US');
+            document.getElementById('meta-gap-qty').innerText = grandGap.toLocaleString('en-US');
+
+            renderAnalyticsCharts(allProjects, grandOrder, grandReady, grandShipped, grandGap);
+            renderProjects(allProjects);
+        }
+
+        function renderAnalyticsCharts(projects, grandOrder, grandReady, grandShipped, grandGap) {
+            const labels = projects.length > 0 ? projects.map(p => p.nama_project) : ['No Projects Yet'];
+            const readySeries = projects.length > 0 ? projects.map(p => p.readyPct) : [0];
+            const shippedSeries = projects.length > 0 ? projects.map(p => p.shippedPct) : [0];
+            const wipSeries = projects.length > 0 ? projects.map(p => p.wipPct) : [0];
+
+            const ctxCurve = document.getElementById('allProjectsCurveChart').getContext('2d');
+            if (curveChart) curveChart.destroy();
+
+            curveChart = new Chart(ctxCurve, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'Ready to Ship (%)',
+                            data: readySeries,
+                            borderColor: '#D47E27',
+                            backgroundColor: 'rgba(212, 126, 39, 0.15)',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 4.5,
+                            pointHoverRadius: 6.5,
+                            pointBackgroundColor: '#D47E27',
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 2
+                        },
+                        {
+                            label: 'Shipped (%)',
+                            data: shippedSeries,
+                            borderColor: '#181818',
+                            backgroundColor: 'rgba(24, 24, 24, 0.05)',
+                            borderWidth: 2.3,
+                            tension: 0.4,
+                            fill: false,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            pointBackgroundColor: '#181818',
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 1.5
+                        },
+                        {
+                            label: 'WIP (%)',
+                            data: wipSeries,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.05)',
+                            borderWidth: 2,
+                            borderDash: [5, 4],
+                            tension: 0.4,
+                            fill: false,
+                            pointRadius: 3.5,
+                            pointHoverRadius: 5.5,
+                            pointBackgroundColor: '#f59e0b'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: val => val + '%',
+                                color: '#6b7280',
+                                font: { size: 11.5 }
+                            },
+                            grid: { color: '#f1f3f5' }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#374151',
+                                font: { size: 11.5, weight: '600' }
+                            },
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                afterBody: function (items) {
+                                    const idx = items[0]?.dataIndex ?? 0;
+                                    const p = projects[idx];
+                                    if (!p) return [];
+                                    return [
+                                        `Order: ${p.totalOrder.toLocaleString('en-US')} | Ready: ${p.totalReady.toLocaleString('en-US')} | Shipped: ${p.totalShipped.toLocaleString('en-US')} | Gap: ${p.gap.toLocaleString('en-US')}`
+                                    ];
+                                },
+                                label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y}%`
+                            }
+                        }
+                    }
+                }
+            });
+
+            const ctxDonut = document.getElementById('overallBreakdownDonut').getContext('2d');
+            if (donutChart) donutChart.destroy();
+
+            const hasData = grandOrder > 0 && (grandReady + grandShipped + grandGap) > 0;
+            donutChart = new Chart(ctxDonut, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Ready to Ship', 'Shipped', 'Gap'],
+                    datasets: [{
+                        data: hasData ? [grandReady, grandShipped, grandGap] : [0, 0, 1],
+                        backgroundColor: hasData ? ['#D47E27', '#181818', '#e5e7eb'] : ['#e5e7eb', '#e5e7eb', '#e5e7eb'],
+                        borderWidth: 0,
+                        cutout: '75%'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            enabled: hasData,
+                            callbacks: {
+                                label: ctx => {
+                                    const val = ctx.parsed || 0;
+                                    const pct = grandOrder > 0 ? ((val / grandOrder) * 100).toFixed(1) : 0;
+                                    return `${ctx.label}: ${val.toLocaleString('en-US')} (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderProjects(projects) {
+            const list = document.getElementById('project-list');
+            list.innerHTML = '';
+
+            if (projects.length === 0) {
+                list.innerHTML = `<div class="state-box">No matching projects found.</div>`;
+                return;
+            }
+
+            projects.forEach(proj => {
+                const dateFormatted = proj.created_at
+                    ? new Date(proj.created_at).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })
+                    : 'Active';
+
+                const a = document.createElement('a');
+                a.href = `project.html?id=${encodeURIComponent(proj.id)}`;
+                a.className = 'project-card';
+                a.innerHTML = `
+                    <div class="card-top">
+                        <h3>${escapeHtml(proj.nama_project)}</h3>
+                        <span class="project-badge">${proj.readyPct}% Ready</span>
+                    </div>
+                    <p class="desc">${escapeHtml(proj.deskripsi) || 'No additional description for this project.'}</p>
+
+                    <div class="detail-metrics">
+                        <div class="metric-cell">
+                            <div class="m-lbl">Order</div>
+                            <div class="m-val">${proj.totalOrder.toLocaleString('en-US')}</div>
+                        </div>
+                        <div class="metric-cell">
+                            <div class="m-lbl">Ready</div>
+                            <div class="m-val orange">${proj.totalReady.toLocaleString('en-US')}</div>
+                        </div>
+                        <div class="metric-cell">
+                            <div class="m-lbl">Shipped</div>
+                            <div class="m-val">${proj.totalShipped.toLocaleString('en-US')}</div>
+                        </div>
+                        <div class="metric-cell">
+                            <div class="m-lbl">Gap</div>
+                            <div class="m-val ${proj.gap > 0 ? 'red' : ''}">${proj.gap.toLocaleString('en-US')}</div>
+                        </div>
+                    </div>
+
+                    <div class="progress-block">
+                        <div class="progress-meta">
+                            <span>Ready: ${proj.readyPct}% (${proj.itemCount} items)</span>
+                            <span>Shipped: ${proj.shippedPct}% | WIP: ${proj.wipPct}%</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" style="width: ${proj.readyPct}%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="card-footer">
+                        <span>${dateFormatted}</span>
+                        <span class="open-link">Open Details &rarr;</span>
+                    </div>
+                `;
+                list.appendChild(a);
+            });
+        }
+
+        function filterProjects() {
+            const query = document.getElementById('search-input').value.toLowerCase().trim();
+            if (!query) {
+                renderProjects(allProjects);
+                return;
+            }
+            const filtered = allProjects.filter(p =>
+                (p.nama_project && p.nama_project.toLowerCase().includes(query)) ||
+                (p.deskripsi && p.deskripsi.toLowerCase().includes(query))
+            );
+            renderProjects(filtered);
+        }
+
+        async function tambahProject() {
+            const namaInput = document.getElementById('new-project-name');
+            const descInput = document.getElementById('new-project-desc');
+            const nama = namaInput.value.trim();
+            const desc = descInput.value.trim();
+
+            if (!nama) {
+                alert("Project Name is required!");
+                namaInput.focus();
+                return;
+            }
+
+            const { error } = await supabaseClient
+                .from('master_projects')
+                .insert([{ nama_project: nama, deskripsi: desc }]);
+
+            if (error) {
+                alert("Failed to save project: " + error.message);
+            } else {
+                namaInput.value = '';
+                descInput.value = '';
+                toggleForm(false);
+                loadProjects();
+            }
+        }
+
+        async function confirmLogout() {
+            const confirmBtn = document.getElementById('confirm-logout-btn');
+            confirmBtn.disabled = true;
+            confirmBtn.innerText = 'Signing out...';
+
+            await supabaseClient.auth.signOut();
+            window.location.href = 'index.html';
+        }
+
+        checkUser();
+    </script>
+</body>
+</html>

@@ -243,6 +243,84 @@
         .my-account-detail { display: flex; justify-content: space-between; padding: 12px 0; border-top: 1px solid #f1f3f5; border-bottom: 1px solid #f1f3f5; margin-bottom: 20px; font-size: 14px; }
         .my-account-detail span:first-child { color: #6b7280; font-weight: 600; }
         .my-account-detail span:last-child { font-weight: 700; color: #111827; }
+
+
+        
+/* RESPONSIVE TABLE - HORIZONTAL SCROLL */
+
+.table-card {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #D47E27 #f1f1f1;
+}
+
+.table-responsive::-webkit-scrollbar {
+    height: 6px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+    background: #D47E27;
+    border-radius: 10px;
+}
+
+.table-responsive::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+.tech-table {
+    width: 100%;
+    min-width: 750px;
+    border-collapse: collapse;
+    white-space: nowrap;
+}
+
+.tech-table th,
+.tech-table td {
+    padding: 12px 14px;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+    .container {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+        touch-action: pan-x pan-y;
+    }
+
+    .tech-table {
+        min-width: 750px;
+        font-size: 12px;
+    }
+
+    .tech-table th,
+    .tech-table td {
+        padding: 11px 12px;
+    }
+
+    .toolbar-actions {
+        width: 100%;
+    }
+
+    .search-box,
+    .search-box input,
+    .search-box input:focus {
+        width: 100%;
+    }
+}
+
     </style>
 </head>
 <body>
@@ -333,7 +411,8 @@
                 </div>
 
                 <div class="table-card">
-                    <table class="tech-table">
+    <div class="table-responsive">
+        <table class="tech-table">
                         <thead>
                             <tr>
                                 <th>#</th>
@@ -346,10 +425,10 @@
                         <tbody id="tech-tbody">
                             <tr><td colspan="5" style="text-align:center; padding:20px;">Loading data...</td></tr>
                         </tbody>
-                    </table>
-                    <div class="table-footer" id="table-footer">Showing 0 data</div>
-                </div>
-            </div>
+                            </table>
+    </div>
+    <div class="table-footer" id="table-footer">Showing 0 data</div>
+</div>
 
             <!-- TECHNICIAN VIEW: My Account -->
             <div id="technician-view" style="display: none;">

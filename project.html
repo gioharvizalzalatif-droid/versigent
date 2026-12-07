@@ -218,7 +218,7 @@
         /* ---------- DIRECTORY VIEW (COMPACT CARDS) ---------- */
         .toolbar {
             display: flex; justify-content: space-between; align-items: center;
-            flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+            flex-wrap: wrap; gap: 12px; margin-bottom: 14px;
         }
         .section-heading h2 { font-size: 19px; font-weight: 700; color: #111827; }
         .section-heading span { font-size: 12.5px; color: #6b7280; }
@@ -238,6 +238,30 @@
             width: 15px; height: 15px; stroke: #9ca3af;
         }
 
+        /* Directory Status Tabs (Active / Archived) */
+        .dir-tabs {
+            display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .dir-tab-btn {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 7px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+            border: 1.5px solid #e5e7eb; background: #ffffff; color: #4b5563;
+            cursor: pointer; transition: all 0.18s ease;
+        }
+        .dir-tab-btn:hover { border-color: #D47E27; color: #9a510e; }
+        .dir-tab-btn.active {
+            background: #181818; color: #ffffff; border-color: #181818;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+        .dir-tab-count {
+            background: rgba(212, 126, 39, 0.18); color: #9a510e;
+            padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 800;
+        }
+        .dir-tab-btn.active .dir-tab-count {
+            background: #D47E27; color: #ffffff;
+        }
+
         .project-grid {
             display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 16px;
         }
@@ -248,6 +272,10 @@
             cursor: pointer; color: inherit;
             display: flex; flex-direction: column; position: relative;
         }
+        .project-card.archived-card {
+            border-top-color: #6b7280;
+            background: #fcfcfd;
+        }
         .project-card:hover {
             transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.09);
             border-top-color: #D47E27;
@@ -255,9 +283,15 @@
         .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 5px; }
         .project-card h3 { color: #111827; font-size: 15.5px; font-weight: 700; line-height: 1.25; }
         .project-card:hover h3 { color: #B86516; }
+        .card-badges { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
         .project-badge {
             font-size: 10.5px; font-weight: 700; color: #9a510e;
             background-color: rgba(212, 126, 39, 0.14); padding: 2px 8px;
+            border-radius: 999px; white-space: nowrap;
+        }
+        .archived-badge {
+            font-size: 10px; font-weight: 700; color: #374151;
+            background-color: #e5e7eb; padding: 2px 7px;
             border-radius: 999px; white-space: nowrap;
         }
         .project-card p.desc {
@@ -283,17 +317,32 @@
             height: 100%; background: linear-gradient(90deg, #D47E27 0%, #f5a642 100%);
             border-radius: 999px; transition: width 0.35s ease;
         }
+        .archived-card .progress-bar-fill {
+            background: linear-gradient(90deg, #6b7280 0%, #9ca3af 100%);
+        }
         .project-card .card-footer {
             display: flex; justify-content: space-between; align-items: center;
             border-top: 1px solid #f1f3f5; padding-top: 9px; font-size: 11.5px; color: #6b7280;
-            gap: 8px;
+            gap: 6px; flex-wrap: wrap;
         }
-        .card-footer-actions { display: inline-flex; align-items: center; gap: 8px; }
+        .card-footer-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .btn-card-arc {
+            background: rgba(212, 126, 39, 0.12); color: #9a510e;
+            border: 1px solid rgba(212, 126, 39, 0.35); border-radius: 6px;
+            padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+            transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 4px;
+        }
+        .btn-card-arc:hover { background: #D47E27; color: #ffffff; border-color: #D47E27; }
+        .btn-card-arc.unarchive {
+            background: rgba(31, 122, 76, 0.12); color: #1f7a4c;
+            border-color: rgba(31, 122, 76, 0.35);
+        }
+        .btn-card-arc.unarchive:hover { background: #1f7a4c; color: #ffffff; border-color: #1f7a4c; }
         .btn-card-del {
             background: rgba(220, 38, 38, 0.1); color: #dc2626;
             border: 1px solid rgba(220, 38, 38, 0.25); border-radius: 6px;
             padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
-            transition: all 0.15s ease;
+            transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 4px;
         }
         .btn-card-del:hover { background: #dc2626; color: #ffffff; }
         .open-link {
@@ -366,6 +415,31 @@
             box-shadow: 0 0 0 3px rgba(212, 126, 39, 0.15);
         }
 
+        /* Table Filter Bar */
+        .table-filter-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+            background: #ffffff; padding: 11px 16px; border-radius: 10px;
+            border: 1px solid #e5e7eb; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        }
+        .table-filter-status {
+            display: inline-flex; align-items: center; gap: 8px;
+            font-size: 12.5px; font-weight: 600; color: #374151;
+        }
+        .table-filter-status svg { width: 16px; height: 16px; color: #D47E27; flex-shrink: 0; }
+        .filter-pill-count {
+            background: rgba(212, 126, 39, 0.15); color: #9a510e;
+            padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+        }
+        .btn-reset-filter {
+            background: #f3f4f6; color: #374151; border: 1px solid #d1d5db;
+            padding: 6px 12px; border-radius: 7px; font-size: 12px; font-weight: 600;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+            transition: all 0.15s ease;
+        }
+        .btn-reset-filter:hover { background: #181818; color: #ffffff; border-color: #181818; }
+        .btn-reset-filter svg { width: 14px; height: 14px; }
+
         /* Buttons */
         .btn {
             border: none; cursor: pointer; padding: 9px 15px; border-radius: 8px;
@@ -393,11 +467,46 @@
             overflow-x: auto; border-radius: 12px; border: 1px solid #e5e7eb;
             background: #ffffff; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
         }
-        table { border-collapse: collapse; width: 100%; min-width: 1950px; font-size: 13px; }
-        th, td { border-bottom: 1px solid #e5e7eb; padding: 11px 10px; text-align: left; white-space: nowrap; }
+        table { border-collapse: collapse; width: 100%; min-width: 2150px; font-size: 13px; }
+        th, td { border-bottom: 1px solid #e5e7eb; padding: 10px 9px; text-align: left; white-space: nowrap; }
         th {
             background-color: #181818; font-weight: 600; text-align: center; vertical-align: middle;
             color: #ffffff; border-bottom: 2px solid #D47E27; border-right: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .th-inner {
+            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+        }
+        .th-inner svg {
+            width: 13px; height: 13px; color: #f5a642; flex-shrink: 0;
+        }
+        tr.filter-row th {
+            background-color: #202020; padding: 7px 6px;
+            border-bottom: 2px solid rgba(212, 126, 39, 0.55);
+        }
+        .col-filter-wrap {
+            position: relative; display: flex; align-items: center; min-width: 76px;
+        }
+        .col-filter-icon {
+            position: absolute; left: 7px; width: 12px; height: 12px;
+            color: #9ca3af; pointer-events: none; flex-shrink: 0;
+        }
+        .col-filter-input, .col-filter-select {
+            width: 100%; padding: 5px 7px 5px 23px; font-size: 11.5px;
+            border-radius: 6px; border: 1px solid #3f3f46;
+            background-color: #141414; color: #f9fafb; font-weight: 500;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+        .col-filter-input::placeholder { color: #9ca3af; font-size: 11px; }
+        .col-filter-input:focus, .col-filter-select:focus {
+            outline: none; border-color: #D47E27; background-color: #ffffff; color: #111827;
+            box-shadow: 0 0 0 2px rgba(212, 126, 39, 0.28);
+        }
+        .col-filter-input.has-value, .col-filter-select.has-value {
+            border-color: #f5a642; background-color: #fff8f1; color: #9a510e; font-weight: 700;
+        }
+        .filter-cell-dash {
+            color: #9ca3af; font-size: 11px; font-weight: 600;
+            display: inline-flex; align-items: center; justify-content: center; gap: 3px;
         }
         tbody tr:hover { background-color: rgba(212, 126, 39, 0.06); }
         tfoot td { background-color: #141414; color: #ffffff; font-weight: 700; font-size: 13.5px; border-top: 3px solid #D47E27; }
@@ -434,7 +543,17 @@
             display: flex; justify-content: space-between; align-items: center;
             margin-bottom: 18px; border-bottom: 1px solid #eceff3; padding-bottom: 12px;
         }
-        .modal-header h3 { color: #111827; font-size: 17.5px; font-weight: 700; }
+        .modal-header h3 { color: #111827; font-size: 17.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+        .danger-badge-icon {
+            width: 34px; height: 34px; border-radius: 10px;
+            background: rgba(220, 38, 38, 0.12); color: #dc2626;
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .archive-badge-icon {
+            width: 34px; height: 34px; border-radius: 10px;
+            background: rgba(212, 126, 39, 0.14); color: #B86516;
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
         .close { color: #6b7280; font-size: 26px; font-weight: bold; cursor: pointer; line-height: 1; }
         .close:hover { color: #D47E27; }
         .form-group { margin-bottom: 12px; }
@@ -472,6 +591,7 @@
         .history-item.act-EDIT { border-left-color: #D47E27; }
         .history-item.act-HAPUS { border-left-color: #dc2626; }
         .history-item.act-IMPORT { border-left-color: #2563eb; }
+        .history-item.act-ARSIP, .history-item.act-ARCHIVE { border-left-color: #6b7280; }
         .history-top {
             display: flex; justify-content: space-between; align-items: center;
             gap: 8px; flex-wrap: wrap; margin-bottom: 5px;
@@ -493,6 +613,7 @@
         .act-pill.EDIT { background: rgba(212, 126, 39, 0.16); color: #9a510e; }
         .act-pill.HAPUS { background: rgba(220, 38, 38, 0.12); color: #dc2626; }
         .act-pill.IMPORT { background: rgba(37, 99, 235, 0.12); color: #1d4ed8; }
+        .act-pill.ARSIP, .act-pill.ARCHIVE { background: rgba(107, 114, 128, 0.16); color: #374151; }
         .history-desc { font-size: 13px; color: #1f2937; font-weight: 600; margin-bottom: 3px; }
         .history-detail { font-size: 12px; color: #6b7280; line-height: 1.45; }
         .history-time { font-size: 11px; color: #9ca3af; margin-top: 5px; }
@@ -578,9 +699,20 @@
                 </div>
 
                 <div id="create-project-btn-area">
-                    <button class="btn btn-primary btn-normal" onclick="openCreateProjectModal()">+ Create New Project</button>
+                    <button type="button" class="btn btn-primary btn-normal" onclick="openCreateProjectModal()">+ Create New Project</button>
                 </div>
             </div>
+        </div>
+
+        <div class="dir-tabs">
+            <button type="button" class="dir-tab-btn active" id="tab-active-projects" onclick="switchDirectoryTab('active')">
+                <span>Active Projects</span>
+                <span class="dir-tab-count" id="active-projects-count">0</span>
+            </button>
+            <button type="button" class="dir-tab-btn" id="tab-archived-projects" onclick="switchDirectoryTab('archived')">
+                <span>Archived Projects</span>
+                <span class="dir-tab-count" id="archived-projects-count">0</span>
+            </button>
         </div>
 
         <div class="project-grid" id="project-list">
@@ -599,8 +731,8 @@
                 <p id="project-desc">Project Details</p>
             </div>
             <div class="banner-actions">
-                <button class="btn btn-primary btn-normal" onclick="openAddItemModal()">+ Add Item</button>
-                <button class="btn btn-success btn-normal" onclick="openImportModal()">&#11014; Import Excel / CSV</button>
+                <button type="button" class="btn btn-primary btn-normal" onclick="openAddItemModal()">+ Add Item</button>
+                <button type="button" class="btn btn-success btn-normal" onclick="openImportModal()">&#11014; Import Excel / CSV</button>
                 <a href="project.html" class="btn btn-secondary btn-normal">&larr; All Projects</a>
             </div>
         </div>
@@ -623,6 +755,22 @@
                 <div class="info-row"><span>Total Ready:</span><span class="value" id="total-ready">0</span></div>
                 <div class="info-row"><span>Total Gap (Remaining):</span><span class="value danger" id="total-gap">0</span></div>
             </div>
+        </div>
+
+        <div class="table-filter-bar">
+            <div class="table-filter-status">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                </svg>
+<span>Filter each table column (No, Part No, Size, Part Name, Order, Shipped, Gap, WIP, Remarks, etc.)</span>                <span class="filter-pill-count" id="filtered-row-count">0 items</span>
+            </div>
+            <button type="button" class="btn-reset-filter" onclick="resetTableFilters()" title="Reset semua filter kolom">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                    <path d="M3 3v5h5"></path>
+                </svg>
+                <span>Reset Filters</span>
+            </button>
         </div>
 
         <div class="table-wrapper">
@@ -651,8 +799,8 @@
                 <input type="text" id="new-project-desc" placeholder="Example: Phase 1 output production & shipment tracking">
             </div>
             <div class="modal-footer-actions">
-                <button class="btn btn-secondary btn-normal" onclick="closeCreateProjectModal()">Cancel</button>
-                <button class="btn btn-success btn-normal" onclick="tambahProject()">Save Project</button>
+                <button type="button" class="btn btn-secondary btn-normal" onclick="closeCreateProjectModal()">Cancel</button>
+                <button type="button" class="btn btn-success btn-normal" onclick="tambahProject()">Save Project</button>
             </div>
         </div>
     </div>
@@ -691,8 +839,8 @@
                 <input type="text" id="remarks" placeholder="Remarks">
             </div>
             <div class="modal-footer-actions">
-                <button class="btn btn-secondary btn-normal" onclick="closeAddItemModal()">Cancel</button>
-                <button class="btn btn-primary btn-normal" onclick="tambahData()">Save Data</button>
+                <button type="button" class="btn btn-secondary btn-normal" onclick="closeAddItemModal()">Cancel</button>
+                <button type="button" class="btn btn-primary btn-normal" onclick="tambahData()">Save Data</button>
             </div>
         </div>
     </div>
@@ -706,7 +854,7 @@
             </div>
             <p style="font-size: 12.5px; color: #6b7280; margin-bottom: 14px;">*Use the template below so data maps automatically to the right columns. Do not rename the column headers in the first row.</p>
             <div class="form-group">
-                <button class="btn btn-download btn-normal" onclick="downloadTemplate()" style="width:100%;">&#11015; Download Excel Template</button>
+                <button type="button" class="btn btn-download btn-normal" onclick="downloadTemplate()" style="width:100%;">&#11015; Download Excel Template</button>
             </div>
             <div class="form-group">
                 <label for="excel-file">Select File (.xlsx, .xls, .csv)</label>
@@ -714,8 +862,8 @@
             </div>
             <p id="upload-status" style="color: #B86516; font-weight: 600; margin-top: 6px; font-size: 12.5px;"></p>
             <div class="modal-footer-actions">
-                <button class="btn btn-secondary btn-normal" onclick="closeImportModal()">Close</button>
-                <button class="btn btn-success btn-normal" onclick="uploadExcel()">Upload &amp; Process</button>
+                <button type="button" class="btn btn-secondary btn-normal" onclick="closeImportModal()">Close</button>
+                <button type="button" class="btn btn-success btn-normal" onclick="uploadExcel()">Upload &amp; Process</button>
             </div>
         </div>
     </div>
@@ -738,8 +886,8 @@
                 <input type="number" id="add-shipment-qty" min="1" placeholder="Enter quantity">
             </div>
             <div class="modal-footer-actions">
-                <button class="btn btn-secondary btn-normal" onclick="closeAddShipmentModal()">Cancel</button>
-                <button class="btn btn-primary btn-normal" onclick="simpanShipmentBaru()">Save Shipment</button>
+                <button type="button" class="btn btn-secondary btn-normal" onclick="closeAddShipmentModal()">Cancel</button>
+                <button type="button" class="btn btn-primary btn-normal" onclick="simpanShipmentBaru()">Save Shipment</button>
             </div>
         </div>
     </div>
@@ -775,7 +923,7 @@
                 <div class="form-group"><label>Ready to Ship</label><input type="number" id="edit-ready"></div>
                 <div class="form-group" style="grid-column: 1 / -1;"><label>Remarks</label><textarea id="edit-remarks" style="height: 75px;"></textarea></div>
             </div>
-            <button class="btn btn-success" onclick="simpanEdit()" style="width: 100%; margin-top: 10px; padding: 11px;">Save Changes</button>
+            <button type="button" class="btn btn-success" onclick="simpanEdit()" style="width: 100%; margin-top: 10px; padding: 11px;">Save Changes</button>
         </div>
     </div>
 
@@ -792,24 +940,29 @@
             <div class="form-group"><label>Shipment Date</label><input type="text" id="shipment-date-display" disabled style="background-color: #f3f4f6;"></div>
             <div class="form-group"><label>Shipped Qty</label><input type="number" id="edit-shipment-qty"></div>
             <div style="display: flex; gap: 10px; margin-top: 18px;">
-                <button class="btn btn-success" onclick="simpanShipment()" style="flex: 1; padding: 11px;">Save</button>
-                <button class="btn btn-danger" onclick="hapusShipment()" style="flex: 1; padding: 11px;">Delete Shipment</button>
+                <button type="button" class="btn btn-success" onclick="simpanShipment()" style="flex: 1; padding: 11px;">Save</button>
+                <button type="button" class="btn btn-danger" onclick="hapusShipment()" style="flex: 1; padding: 11px;">Delete Shipment</button>
             </div>
         </div>
     </div>
 
-    <!-- POP-UP CARD 7: CONFIRM DELETE PROJECT -->
+    <!-- POP-UP CARD 7: CONFIRM DELETE PROJECT (ENGINEER ONLY) -->
     <div id="deleteProjectModal" class="modal" onclick="handleDeleteProjectBackdrop(event)">
         <div class="modal-content" style="max-width: 430px; border-top-color: #dc2626; text-align: center;">
             <div class="modal-header" style="justify-content: center; position: relative;">
-                <h3>Confirm Delete Project</h3>
+                <h3>
+                    <span class="danger-badge-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                    </span>
+                    <span>Confirm Delete Project</span>
+                </h3>
                 <span class="close" style="position: absolute; right: 0;" onclick="closeDeleteProjectModal()">&times;</span>
             </div>
             <input type="hidden" id="delete-project-id">
             <input type="hidden" id="delete-project-name">
             <p style="font-size: 13.5px; color: #4b5563; line-height: 1.55; margin-bottom: 18px;">
-    Are you sure you want to delete project <strong id="delete-project-label" style="color:#111827;">-</strong> and all items inside it? This action cannot be undone.
-</p>
+                Are you sure you want to delete project <strong id="delete-project-label" style="color:#111827;">-</strong> and all items inside it? This action cannot be undone.
+            </p>
             <div class="modal-actions">
                 <button type="button" class="btn btn-secondary btn-normal" onclick="closeDeleteProjectModal()">Cancel</button>
                 <button type="button" id="confirm-delete-project-btn" class="btn btn-confirm-danger btn-normal" onclick="confirmHapusProject()">Yes, Delete Project</button>
@@ -817,7 +970,55 @@
         </div>
     </div>
 
-    <!-- POP-UP CARD 8: ACTIVITY HISTORY / RIWAYAT PERUBAHAN (ENGINEER ONLY) -->
+    <!-- POP-UP CARD 8: CONFIRM ARCHIVE / UNARCHIVE PROJECT (TEKNISI & ENGINEER) -->
+    <div id="archiveProjectModal" class="modal" onclick="handleArchiveProjectBackdrop(event)">
+        <div class="modal-content" style="max-width: 430px; border-top-color: #D47E27; text-align: center;">
+            <div class="modal-header" style="justify-content: center; position: relative;">
+                <h3>
+                    <span class="archive-badge-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>
+                    </span>
+                    <span id="archive-modal-title">Archive Project</span>
+                </h3>
+                <span class="close" style="position: absolute; right: 0;" onclick="closeArchiveProjectModal()">&times;</span>
+            </div>
+            <input type="hidden" id="archive-project-id">
+            <input type="hidden" id="archive-project-name">
+            <input type="hidden" id="archive-target-state">
+            <p id="archive-modal-desc" style="font-size: 13.5px; color: #4b5563; line-height: 1.55; margin-bottom: 18px;">
+                Archive project <strong id="archive-project-label" style="color:#111827;">-</strong>? Archived projects will not appear in Dashboard progress.
+            </p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary btn-normal" onclick="closeArchiveProjectModal()">Cancel</button>
+                <button type="button" id="confirm-archive-project-btn" class="btn btn-primary btn-normal" onclick="confirmToggleArchiveProject()">Yes, Archive</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POP-UP CARD 9: CONFIRM DELETE ITEM IN TABLE -->
+    <div id="deleteItemModal" class="modal" onclick="handleDeleteItemBackdrop(event)">
+        <div class="modal-content" style="max-width: 430px; border-top-color: #dc2626; text-align: center;">
+            <div class="modal-header" style="justify-content: center; position: relative;">
+                <h3>
+                    <span class="danger-badge-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                    </span>
+                    <span>Confirm Delete Item</span>
+                </h3>
+                <span class="close" style="position: absolute; right: 0;" onclick="closeDeleteItemModal()">&times;</span>
+            </div>
+            <input type="hidden" id="delete-item-id">
+            <p style="font-size: 13.5px; color: #4b5563; line-height: 1.55; margin-bottom: 18px;">
+                Are you sure you want to delete item <strong id="delete-item-label" style="color:#111827;">-</strong> and its shipment records? This action cannot be undone.
+            </p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary btn-normal" onclick="closeDeleteItemModal()">Cancel</button>
+                <button type="button" id="confirm-delete-item-btn" class="btn btn-confirm-danger btn-normal" onclick="confirmHapusItem()">Yes, Delete Item</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POP-UP CARD 10: ACTIVITY HISTORY / RIWAYAT PERUBAHAN (ENGINEER ONLY) -->
     <div id="historyModal" class="modal">
         <div class="modal-content" style="max-width: 680px;">
             <div class="modal-header">
@@ -828,6 +1029,7 @@
                 <button type="button" class="filter-chip active" data-filter="ALL" onclick="setHistoryFilter('ALL', this)">Semua</button>
                 <button type="button" class="filter-chip" data-filter="TAMBAH" onclick="setHistoryFilter('TAMBAH', this)">Tambah</button>
                 <button type="button" class="filter-chip" data-filter="EDIT" onclick="setHistoryFilter('EDIT', this)">Edit</button>
+                <button type="button" class="filter-chip" data-filter="ARCHIVE" onclick="setHistoryFilter('ARCHIVE', this)">Archive</button>
                 <button type="button" class="filter-chip" data-filter="HAPUS" onclick="setHistoryFilter('HAPUS', this)">Hapus</button>
                 <button type="button" class="filter-chip" data-filter="IMPORT" onclick="setHistoryFilter('IMPORT', this)">Import</button>
             </div>
@@ -858,9 +1060,12 @@
         const { createClient } = supabase;
         const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+        const ARCHIVE_STORAGE_KEY = 'versigent_archived_project_ids_v1';
+
         const urlParams = new URLSearchParams(window.location.search);
         const projectId = urlParams.get('id');
         let allMasterProjects = [];
+        let currentDirectoryTab = 'active';
         let daftarTanggal = [];
         let dbProjects = [];
         let dbShipments = [];
@@ -873,8 +1078,75 @@
         let cachedLogs = [];
         let currentHistoryFilter = 'ALL';
 
+        /* ---------- Archive Storage Helper ---------- */
+        function getLocalArchivedIds() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY) || '[]');
+                return Array.isArray(raw) ? raw.map(String) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function setLocalArchivedState(projId, archived) {
+            try {
+                const set = new Set(getLocalArchivedIds());
+                if (archived) set.add(String(projId));
+                else set.delete(String(projId));
+                localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify([...set]));
+            } catch (e) {}
+        }
+
+        function isProjectArchived(proj) {
+            const localIds = getLocalArchivedIds();
+            if (typeof proj.is_archived === 'boolean') {
+                return proj.is_archived || localIds.includes(String(proj.id));
+            }
+            return localIds.includes(String(proj.id));
+        }
+
+        /* ---------- Column Icons (SVG) ---------- */
+        const COL_ICONS = {
+            hash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line><line x1="10" y1="3" x2="8" y2="21"></line><line x1="16" y1="3" x2="14" y2="21"></line></svg>',
+            barcode: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v14"></path><path d="M8 5v14"></path><path d="M12 5v14"></path><path d="M17 5v14"></path><path d="M21 5v14"></path></svg>',
+            tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>',
+            box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>',
+            cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>',
+            truck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>',
+            checkCircle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>',
+            gap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>',
+            shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>',
+            percent: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="5" x2="5" y2="19"></line><circle cx="6.5" cy="6.5" r="2.5"></circle><circle cx="17.5" cy="17.5" r="2.5"></circle></svg>',
+            layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>',
+            wrench: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>',
+            note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>',
+            bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>',
+            filterMini: '<svg class="col-filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>'
+        };
+
+        /* ---------- Table Filter State ---------- */
+        let tableFilters = {
+            no: '',
+            cpn: '',
+            size_harness: '',
+            desc_part: '',
+            po_qty: '',
+            total_shipped: '',
+            gap: '',
+            fa: '',
+            pct_fa: '',
+            qa: '',
+            pct_qa: '',
+            wip_skeleton: '',
+            wip_finish: '',
+            wip_keystation: '',
+            wip_manual_check: '',
+            ready_to_ship: '',
+            remarks: ''
+        };
+
         function escapeHtml(text) {
-            if (!text) return '';
+            if (!text && text !== 0) return '';
             return String(text)
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
@@ -882,7 +1154,12 @@
                 .replace(/"/g, '&quot;');
         }
 
-        function openLogoutModal() { const b = document.getElementById('confirm-logout-btn'); b.disabled = false; b.innerText = 'Yes, Logout'; document.getElementById('logout-modal').classList.add('active'); }
+        function openLogoutModal() {
+            const b = document.getElementById('confirm-logout-btn');
+            b.disabled = false;
+            b.innerText = 'Yes, Logout';
+            document.getElementById('logout-modal').classList.add('active');
+        }
         function closeLogoutModal() { document.getElementById('logout-modal').classList.remove('active'); }
         function handleBackdropClick(event) { if (event.target.id === 'logout-modal') closeLogoutModal(); }
 
@@ -893,6 +1170,10 @@
         function closeCreateProjectModal() { document.getElementById('createProjectModal').classList.remove('active'); }
 
         function openDeleteProjectModal(id, namaProj) {
+            if (!isEngineerUser) {
+                showToast('Hanya Engineer yang dapat menghapus project.');
+                return;
+            }
             document.getElementById('delete-project-id').value = id;
             document.getElementById('delete-project-name').value = namaProj;
             document.getElementById('delete-project-label').innerText = namaProj || `#${id}`;
@@ -903,6 +1184,46 @@
         }
         function closeDeleteProjectModal() { document.getElementById('deleteProjectModal').classList.remove('active'); }
         function handleDeleteProjectBackdrop(event) { if (event.target.id === 'deleteProjectModal') closeDeleteProjectModal(); }
+
+        function openArchiveProjectModal(id, namaProj, targetArchived) {
+            document.getElementById('archive-project-id').value = id;
+            document.getElementById('archive-project-name').value = namaProj;
+            document.getElementById('archive-target-state').value = targetArchived ? '1' : '0';
+            document.getElementById('archive-project-label').innerText = namaProj || `#${id}`;
+
+            const titleEl = document.getElementById('archive-modal-title');
+            const descEl = document.getElementById('archive-modal-desc');
+            const btn = document.getElementById('confirm-archive-project-btn');
+            btn.disabled = false;
+            btn.style.pointerEvents = 'auto';
+
+            if (targetArchived) {
+                titleEl.innerText = 'Archive Project';
+                descEl.innerHTML = `Archive project <strong style="color:#111827;">${escapeHtml(namaProj)}</strong>? Archived projects will not appear in Dashboard progress.`;
+                btn.innerText = 'Yes, Archive';
+            } else {
+                titleEl.innerText = 'Restore Project';
+                descEl.innerHTML = `Restore project <strong style="color:#111827;">${escapeHtml(namaProj)}</strong> to the active list so its progress appears on the Dashboard again?`;
+                btn.innerText = 'Yes, Restore';
+            }
+
+            document.getElementById('archiveProjectModal').classList.add('active');
+        }
+        function closeArchiveProjectModal() { document.getElementById('archiveProjectModal').classList.remove('active'); }
+        function handleArchiveProjectBackdrop(event) { if (event.target.id === 'archiveProjectModal') closeArchiveProjectModal(); }
+
+        function openDeleteItemModal(id) {
+            const item = dbProjects.find(p => String(p.id) === String(id));
+            const label = item ? `${item.cpn}${item.desc_part ? ' — ' + item.desc_part : ''}` : `Item #${id}`;
+            document.getElementById('delete-item-id').value = id;
+            document.getElementById('delete-item-label').innerText = label;
+            const btn = document.getElementById('confirm-delete-item-btn');
+            btn.disabled = false;
+            btn.innerText = 'Yes, Delete Item';
+            document.getElementById('deleteItemModal').classList.add('active');
+        }
+        function closeDeleteItemModal() { document.getElementById('deleteItemModal').classList.remove('active'); }
+        function handleDeleteItemBackdrop(event) { if (event.target.id === 'deleteItemModal') closeDeleteItemModal(); }
 
         function openAddItemModal() { document.getElementById('addItemModal').classList.add('active'); }
         function closeAddItemModal() { document.getElementById('addItemModal').classList.remove('active'); }
@@ -940,6 +1261,8 @@
                 closeLogoutModal();
                 closeCreateProjectModal();
                 closeDeleteProjectModal();
+                closeArchiveProjectModal();
+                closeDeleteItemModal();
                 closeAddItemModal();
                 closeImportModal();
                 closeAddShipmentModal();
@@ -949,7 +1272,13 @@
             }
         });
 
-        async function confirmLogout() { const b = document.getElementById('confirm-logout-btn'); b.disabled = true; b.innerText = 'Signing out...'; await supabaseClient.auth.signOut(); window.location.href = 'index.html'; }
+        async function confirmLogout() {
+            const b = document.getElementById('confirm-logout-btn');
+            b.disabled = true;
+            b.innerText = 'Signing out...';
+            await supabaseClient.auth.signOut();
+            window.location.href = 'index.html';
+        }
 
         function formatTanggalSingkat(tgl) {
             const parts = String(tgl).split('-');
@@ -1132,6 +1461,13 @@
         /* ===================================================================== */
         /* DIRECTORY FUNCTIONS                                                   */
         /* ===================================================================== */
+        function switchDirectoryTab(tab) {
+            currentDirectoryTab = tab;
+            document.getElementById('tab-active-projects').classList.toggle('active', tab === 'active');
+            document.getElementById('tab-archived-projects').classList.toggle('active', tab === 'archived');
+            filterProjects();
+        }
+
         async function loadDirectoryProjects() {
             const list = document.getElementById('project-list');
 
@@ -1173,9 +1509,11 @@
                 const readyPct = totalOrder > 0 ? Math.min(100, Number(((totalReady / totalOrder) * 100).toFixed(1))) : 0;
                 const shippedPct = totalOrder > 0 ? Math.min(100, Number(((totalShipped / totalOrder) * 100).toFixed(1))) : 0;
                 const wipPct = totalOrder > 0 ? Math.min(100, Number(((totalWip / totalOrder) * 100).toFixed(1))) : 0;
+                const archived = isProjectArchived(proj);
 
                 return {
                     ...proj,
+                    archived,
                     itemCount: projItems.length,
                     totalOrder,
                     totalReady,
@@ -1188,7 +1526,17 @@
                 };
             });
 
-            renderDirectoryProjects(allMasterProjects);
+            updateDirectoryCounts();
+            filterProjects();
+        }
+
+        function updateDirectoryCounts() {
+            const activeCount = allMasterProjects.filter(p => !p.archived).length;
+            const archivedCount = allMasterProjects.filter(p => p.archived).length;
+            const elActive = document.getElementById('active-projects-count');
+            const elArchived = document.getElementById('archived-projects-count');
+            if (elActive) elActive.innerText = activeCount;
+            if (elArchived) elArchived.innerText = archivedCount;
         }
 
         function renderDirectoryProjects(projects) {
@@ -1196,7 +1544,10 @@
             list.innerHTML = '';
 
             if (projects.length === 0) {
-                list.innerHTML = `<div class="state-box">No projects found.</div>`;
+                const emptyMsg = currentDirectoryTab === 'archived'
+                    ? 'No archived projects found.'
+                    : 'No active projects found.';
+                list.innerHTML = `<div class="state-box">${emptyMsg}</div>`;
                 return;
             }
 
@@ -1206,15 +1557,36 @@
                     : 'Active';
 
                 const card = document.createElement('div');
-                card.className = 'project-card';
+                card.className = `project-card ${proj.archived ? 'archived-card' : ''}`;
                 card.onclick = function (e) {
-                    if (e.target.closest('.btn-card-del')) return;
+                    if (e.target.closest('.btn-card-del') || e.target.closest('.btn-card-arc')) return;
                     window.location.href = `project.html?id=${encodeURIComponent(proj.id)}`;
                 };
+
+                const archiveBtnHtml = proj.archived
+                    ? `<button type="button" class="btn-card-arc unarchive" onclick="openArchiveProjectModal('${escapeHtml(proj.id)}', '${escapeHtml(proj.nama_project)}', false)">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+                            <span>Unarchive</span>
+                       </button>`
+                    : `<button type="button" class="btn-card-arc" onclick="openArchiveProjectModal('${escapeHtml(proj.id)}', '${escapeHtml(proj.nama_project)}', true)">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>
+                            <span>Archive</span>
+                       </button>`;
+
+                const deleteBtnHtml = isEngineerUser
+                    ? `<button type="button" class="btn-card-del" onclick="hapusProject('${escapeHtml(proj.id)}', '${escapeHtml(proj.nama_project)}')">
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                            <span>Delete</span>
+                       </button>`
+                    : '';
+
                 card.innerHTML = `
                     <div class="card-top">
                         <h3>${escapeHtml(proj.nama_project)}</h3>
-                        <span class="project-badge">${proj.readyPct}% Ready</span>
+                        <div class="card-badges">
+                            ${proj.archived ? '<span class="archived-badge">Archived</span>' : ''}
+                            <span class="project-badge">${proj.readyPct}% Ready</span>
+                        </div>
                     </div>
                     <p class="desc">${escapeHtml(proj.deskripsi) || 'No additional description for this project.'}</p>
 
@@ -1250,7 +1622,8 @@
                     <div class="card-footer">
                         <span>${dateFormatted}</span>
                         <div class="card-footer-actions">
-                            <button type="button" class="btn-card-del" onclick="hapusProject('${escapeHtml(proj.id)}', '${escapeHtml(proj.nama_project)}')">Delete</button>
+                            ${archiveBtnHtml}
+                            ${deleteBtnHtml}
                             <span class="open-link">Open &rarr;</span>
                         </div>
                     </div>
@@ -1261,15 +1634,58 @@
 
         function filterProjects() {
             const query = document.getElementById('search-input').value.toLowerCase().trim();
+            const byTab = allMasterProjects.filter(p => currentDirectoryTab === 'archived' ? p.archived : !p.archived);
             if (!query) {
-                renderDirectoryProjects(allMasterProjects);
+                renderDirectoryProjects(byTab);
                 return;
             }
-            const filtered = allMasterProjects.filter(p =>
+            const filtered = byTab.filter(p =>
                 (p.nama_project && p.nama_project.toLowerCase().includes(query)) ||
                 (p.deskripsi && p.deskripsi.toLowerCase().includes(query))
             );
             renderDirectoryProjects(filtered);
+        }
+
+        async function confirmToggleArchiveProject() {
+            const id = document.getElementById('archive-project-id').value;
+            const namaProj = document.getElementById('archive-project-name').value;
+            const targetArchived = document.getElementById('archive-target-state').value === '1';
+            const btn = document.getElementById('confirm-archive-project-btn');
+
+            if (!id) return;
+            btn.disabled = true;
+            btn.innerText = targetArchived ? 'Archiving...' : 'Restoring...';
+
+            try {
+                setLocalArchivedState(id, targetArchived);
+
+                try {
+                    await supabaseClient
+                        .from('master_projects')
+                        .update({ is_archived: targetArchived })
+                        .eq('id', id);
+                } catch (e) {}
+
+                await recordActivity(
+                    'ARCHIVE',
+                    'PROJECT',
+                    targetArchived ? `Archive project: ${namaProj}` : `Restore project: ${namaProj}`,
+                    targetArchived
+                        ? 'Project moved to archive & hidden from Dashboard'
+                        : 'Project restored to active list & shown on Dashboard',
+                    id,
+                    namaProj
+                );
+
+                closeArchiveProjectModal();
+                showToast(targetArchived ? 'Project archived.' : 'Project restored.');
+                await loadDirectoryProjects();
+            } catch (err) {
+                btn.disabled = false;
+                btn.style.pointerEvents = 'auto';
+                btn.innerText = targetArchived ? 'Yes, Archive' : 'Yes, Restore';
+                showToast('Failed to update project archive status.');
+            }
         }
 
         async function tambahProject() {
@@ -1310,10 +1726,20 @@
         }
 
         function hapusProject(id, namaProj) {
+            if (!isEngineerUser) {
+                showToast('Hanya Engineer yang dapat menghapus project.');
+                return;
+            }
             openDeleteProjectModal(id, namaProj);
         }
 
         async function confirmHapusProject() {
+            if (!isEngineerUser) {
+                showToast('Hanya Engineer yang dapat menghapus project.');
+                closeDeleteProjectModal();
+                return;
+            }
+
             const id = document.getElementById('delete-project-id').value;
             const namaProj = document.getElementById('delete-project-name').value;
             const btn = document.getElementById('confirm-delete-project-btn');
@@ -1330,6 +1756,7 @@
                 btn.innerText = 'Yes, Delete Project';
                 alert("Failed to delete project: " + error.message);
             } else {
+                setLocalArchivedState(id, false);
                 await recordActivity(
                     'HAPUS',
                     'PROJECT',
@@ -1345,7 +1772,7 @@
         }
 
         /* ===================================================================== */
-        /* PROJECT DETAIL FUNCTIONS                                              */
+        /* PROJECT DETAIL FUNCTIONS + COLUMN FILTERS                             */
         /* ===================================================================== */
         async function loadData() {
             const { data: projects, error: errP } = await supabaseClient.from('projects').select('*').eq('project_id', projectId).order('no_urut', { ascending: true });
@@ -1356,8 +1783,94 @@
             dbShipments = shipments || [];
             daftarTanggal = [...new Set(dbShipments.map(s => s.tanggal_kirim))].sort();
 
-            renderTable();
+            renderTableHeadAndFilters();
+            renderTableBodyAndFoot();
             updateProgressChart();
+        }
+
+        function enrichProjectRow(row, index) {
+            const myShipments = dbShipments.filter(s => s.project_id === row.id);
+            const totalShipped = myShipments.reduce((sum, s) => sum + (s.qty || 0), 0);
+            const gap = (row.po_qty || 0) - totalShipped;
+            const pctFaNum = row.po_qty > 0 ? ((row.fa || 0) / row.po_qty * 100) : 0;
+            const pctQaNum = row.po_qty > 0 ? ((row.qa || 0) / row.po_qty * 100) : 0;
+            return {
+                ...row,
+                displayNo: String(row.no_urut || index + 1),
+                myShipments,
+                totalShipped,
+                gap,
+                percentFA: row.po_qty > 0 ? pctFaNum.toFixed(1) + '%' : '0%',
+                percentQA: row.po_qty > 0 ? pctQaNum.toFixed(1) + '%' : '0%'
+            };
+        }
+
+        function matchNumericFilter(val, filterStr) {
+            const q = String(filterStr || '').trim();
+            if (!q) return true;
+            const numVal = Number(val) || 0;
+            const opMatch = q.match(/^(>=|<=|>|<|=)\s*(-?\d+(?:\.\d+)?)$/);
+            if (opMatch) {
+                const op = opMatch[1];
+                const target = parseFloat(opMatch[2]);
+                if (op === '>=') return numVal >= target;
+                if (op === '<=') return numVal <= target;
+                if (op === '>') return numVal > target;
+                if (op === '<') return numVal < target;
+                if (op === '=') return numVal === target;
+            }
+            return String(numVal).toLowerCase().includes(q.toLowerCase()) || String(val ?? '').toLowerCase().includes(q.toLowerCase());
+        }
+
+        function matchTextFilter(val, filterStr) {
+            const q = String(filterStr || '').trim().toLowerCase();
+            if (!q) return true;
+            return String(val ?? '').toLowerCase().includes(q);
+        }
+
+        function getFilteredRows() {
+            return dbProjects
+                .map((row, idx) => enrichProjectRow(row, idx))
+                .filter(item => {
+                    if (!matchTextFilter(item.displayNo, tableFilters.no)) return false;
+                    if (!matchTextFilter(item.cpn, tableFilters.cpn)) return false;
+                    if (tableFilters.size_harness && String(item.size_harness || '').toUpperCase() !== tableFilters.size_harness) return false;
+                    if (!matchTextFilter(item.desc_part, tableFilters.desc_part)) return false;
+                    if (!matchNumericFilter(item.po_qty, tableFilters.po_qty)) return false;
+                    if (!matchNumericFilter(item.totalShipped, tableFilters.total_shipped)) return false;
+                    if (!matchNumericFilter(item.gap, tableFilters.gap)) return false;
+                    if (!matchNumericFilter(item.fa, tableFilters.fa)) return false;
+                    if (!matchTextFilter(item.percentFA, tableFilters.pct_fa)) return false;
+                    if (!matchNumericFilter(item.qa, tableFilters.qa)) return false;
+                    if (!matchTextFilter(item.percentQA, tableFilters.pct_qa)) return false;
+                    if (!matchNumericFilter(item.wip_skeleton, tableFilters.wip_skeleton)) return false;
+                    if (!matchNumericFilter(item.wip_finish, tableFilters.wip_finish)) return false;
+                    if (!matchNumericFilter(item.wip_keystation, tableFilters.wip_keystation)) return false;
+                    if (!matchNumericFilter(item.wip_manual_check, tableFilters.wip_manual_check)) return false;
+                    if (!matchNumericFilter(item.ready_to_ship, tableFilters.ready_to_ship)) return false;
+                    if (!matchTextFilter(item.remarks, tableFilters.remarks)) return false;
+                    return true;
+                });
+        }
+
+        function onTableFilterChange(key, value) {
+            tableFilters[key] = value;
+            document.querySelectorAll('.col-filter-input, .col-filter-select').forEach(el => {
+                if (el.dataset.filterKey === key) {
+                    el.classList.toggle('has-value', String(value || '').trim() !== '');
+                }
+            });
+            renderTableBodyAndFoot();
+        }
+
+        function resetTableFilters() {
+            Object.keys(tableFilters).forEach(k => { tableFilters[k] = ''; });
+            document.querySelectorAll('.col-filter-input, .col-filter-select').forEach(el => {
+                el.value = '';
+                el.classList.remove('has-value');
+            });
+            renderTableBodyAndFoot();
+            showToast('All table filters reset.');
         }
 
         function updateProgressChart() {
@@ -1387,65 +1900,163 @@
             });
         }
 
-        function renderTable() {
+        function buildFilterInput(key, placeholder, isNumber = false) {
+            const val = escapeHtml(tableFilters[key] || '');
+            const cls = val ? 'col-filter-input has-value' : 'col-filter-input';
+            const titleAttr = isNumber ? 'Filter angka (bisa pakai >, <, >=, <=, = atau ketik angka)' : `Filter ${placeholder}`;
+            return `
+                <div class="col-filter-wrap">
+                    ${COL_ICONS.filterMini}
+                    <input type="text" class="${cls}" data-filter-key="${key}" value="${val}"
+                        placeholder="${escapeHtml(placeholder)}" title="${escapeHtml(titleAttr)}"
+                        oninput="onTableFilterChange('${key}', this.value)">
+                </div>
+            `;
+        }
+
+        function renderTableHeadAndFilters() {
+            const hasFA = dbProjects.some(p => p.fa > 0);
+            const hasQA = dbProjects.some(p => p.qa > 0);
+            const hasWIP = dbProjects.some(p => (p.wip_skeleton > 0) || (p.wip_finish > 0) || (p.wip_keystation > 0) || (p.wip_manual_check > 0) || (p.ready_to_ship > 0));
+            const shipColspan = daftarTanggal.length || 1;
+
+            const thead = document.getElementById('table-head');
+            let headHtml = `
+                <tr>
+                    <th rowspan="2"><span class="th-inner">${COL_ICONS.hash}<span>No</span></span></th>
+                    <th rowspan="2"><span class="th-inner">${COL_ICONS.barcode}<span>Part No</span></span></th>
+                    <th rowspan="2"><span class="th-inner">${COL_ICONS.tag}<span>Size Harness</span></span></th>
+                    <th rowspan="2"><span class="th-inner">${COL_ICONS.box}<span>Part Name</span></span></th>
+                    <th rowspan="2"><span class="th-inner">${COL_ICONS.cart}<span>Total Order</span></span></th>
+                    <th colspan="${shipColspan}"><span class="th-inner">${COL_ICONS.truck}<span>Shipment</span></span></th>
+                    <th rowspan="2"><span class="th-inner">${COL_ICONS.checkCircle}<span>Total<br>Shipped</span></span></th>
+                    <th rowspan="2"><span class="th-inner">${COL_ICONS.gap}<span>Gap</span></span></th>
+                    ${hasFA ? `<th rowspan="2"><span class="th-inner">${COL_ICONS.shield}<span>FA</span></span><th rowspan="2"><span class="th-inner">${COL_ICONS.percent}<span>% FA</span></span>` : ''}
+                    ${hasQA ? `<th rowspan="2"><span class="th-inner">${COL_ICONS.shield}<span>QA</span></span><th rowspan="2"><span class="th-inner">${COL_ICONS.percent}<span>% QA</span></span>` : ''}
+                    ${hasWIP ? `
+                        <th rowspan="2"><span class="th-inner">${COL_ICONS.layers}<span>WIP<br>Skeleton</span></span></th>
+                        <th rowspan="2"><span class="th-inner">${COL_ICONS.layers}<span>WIP<br>Finish</span></span></th>
+                        <th rowspan="2"><span class="th-inner">${COL_ICONS.layers}<span>WIP<br>Keystation</span></span></th>
+                        <th rowspan="2"><span class="th-inner">${COL_ICONS.wrench}<span>WIP<br>Manual</span></span></th>
+                        <th rowspan="2"><span class="th-inner">${COL_ICONS.checkCircle}<span>Ready<br>to Ship</span></span></th>
+                    ` : ''}
+                    <th rowspan="2"><span class="th-inner">${COL_ICONS.note}<span>Remarks</span></span></th>
+                    <th rowspan="2"><span class="th-inner">${COL_ICONS.bolt}<span>Actions</span></span></th>
+                </tr>
+                <tr>
+            `;
+            if (daftarTanggal.length === 0) {
+                headHtml += `<th style="background-color: #262626; color: #f5a642; font-size: 11px;">No data yet</th>`;
+            } else {
+                daftarTanggal.forEach(tgl => {
+                    headHtml += `<th style="background-color: #262626; color: #f5a642; font-size: 11px;">${formatTanggalSingkat(tgl)}</th>`;
+                });
+            }
+            headHtml += `</tr>`;
+
+            const sz = tableFilters.size_harness || '';
+            const szCls = sz ? 'col-filter-select has-value' : 'col-filter-select';
+
+            headHtml += `
+                <tr class="filter-row">
+                    <th>${buildFilterInput('no', 'No...', true)}</th>
+                    <th>${buildFilterInput('cpn', 'Part No...', false)}</th>
+                    <th>
+                        <div class="col-filter-wrap">
+                            ${COL_ICONS.filterMini}
+                            <select class="${szCls}" data-filter-key="size_harness" onchange="onTableFilterChange('size_harness', this.value)">
+                                <option value="">All Size</option>
+                                <option value="BIG" ${sz === 'BIG' ? 'selected' : ''}>BIG</option>
+                                <option value="SMALL" ${sz === 'SMALL' ? 'selected' : ''}>SMALL</option>
+                                <option value="BATT" ${sz === 'BATT' ? 'selected' : ''}>BATT</option>
+                            </select>
+                        </div>
+                    </th>
+                    <th>${buildFilterInput('desc_part', 'Part name...', false)}</th>
+                    <th>${buildFilterInput('po_qty', 'Order...', true)}</th>
+                    <th colspan="${shipColspan}"><span class="filter-cell-dash">${COL_ICONS.truck}<span>Gunakan Total Shipped</span></span></th>
+                    <th>${buildFilterInput('total_shipped', 'Shipped...', true)}</th>
+                    <th>${buildFilterInput('gap', 'Gap...', true)}</th>
+                    ${hasFA ? `<th>${buildFilterInput('fa', 'FA...', true)}</th><th>${buildFilterInput('pct_fa', '% FA...', false)}</th>` : ''}
+                    ${hasQA ? `<th>${buildFilterInput('qa', 'QA...', true)}</th><th>${buildFilterInput('pct_qa', '% QA...', false)}</th>` : ''}
+                    ${hasWIP ? `
+                        <th>${buildFilterInput('wip_skeleton', 'Skel...', true)}</th>
+                        <th>${buildFilterInput('wip_finish', 'Finish...', true)}</th>
+                        <th>${buildFilterInput('wip_keystation', 'Key...', true)}</th>
+                        <th>${buildFilterInput('wip_manual_check', 'Manual...', true)}</th>
+                        <th>${buildFilterInput('ready_to_ship', 'Ready...', true)}</th>
+                    ` : ''}
+                    <th>${buildFilterInput('remarks', 'Remarks...', false)}</th>
+                    <th><span class="filter-cell-dash">-</span></th>
+                </tr>
+            `;
+
+            thead.innerHTML = headHtml;
+        }
+
+        function renderTableBodyAndFoot() {
             const hasFA = dbProjects.some(p => p.fa > 0);
             const hasQA = dbProjects.some(p => p.qa > 0);
             const hasWIP = dbProjects.some(p => (p.wip_skeleton > 0) || (p.wip_finish > 0) || (p.wip_keystation > 0) || (p.wip_manual_check > 0) || (p.ready_to_ship > 0));
 
-            const thead = document.getElementById('table-head');
             const tbody = document.getElementById('table-body');
             const tfoot = document.getElementById('table-foot');
             tbody.innerHTML = '';
 
-            let headHtml = `
-                <tr>
-                    <th rowspan="2">No</th><th rowspan="2">Part No</th><th rowspan="2">Size Harness</th><th rowspan="2">Part Name</th>
-                    <th rowspan="2">Total Order</th><th colspan="${daftarTanggal.length || 1}">Shipment</th>
-                    <th rowspan="2">Total<br>Shipped</th><th rowspan="2">Gap</th>
-                    ${hasFA ? `<th rowspan="2">FA</th><th rowspan="2">% FA</th>` : ''}
-                    ${hasQA ? `<th rowspan="2">QA</th><th rowspan="2">% QA</th>` : ''}
-                    ${hasWIP ? `<th rowspan="2">WIP<br>Skeleton</th><th rowspan="2">WIP<br>Finish</th><th rowspan="2">WIP<br>Keystation</th><th rowspan="2">WIP<br>Manual</th><th rowspan="2">Ready<br>to Ship</th>` : ''}
-                    <th rowspan="2">Remarks</th><th rowspan="2">Actions</th>
-                </tr>
-                <tr>
-            `;
-            if (daftarTanggal.length === 0) { headHtml += `<th style="background-color: #262626; color: #f5a642; font-size: 11px;">No data yet</th>`; }
-            else { daftarTanggal.forEach(tgl => { headHtml += `<th style="background-color: #262626; color: #f5a642; font-size: 11px;">${formatTanggalSingkat(tgl)}</th>`; }); }
-            headHtml += `</tr>`;
-            thead.innerHTML = headHtml;
+            const visibleRows = getFilteredRows();
+            const countBadge = document.getElementById('filtered-row-count');
+            if (countBadge) {
+                countBadge.innerText = `${visibleRows.length} of ${dbProjects.length} items`;
+            }
 
-            dbProjects.forEach((row, index) => {
-                const myShipments = dbShipments.filter(s => s.project_id === row.id);
-                const totalShipped = myShipments.reduce((sum, s) => sum + (s.qty || 0), 0);
-                const gap = (row.po_qty || 0) - totalShipped;
-                const percentFA = row.po_qty > 0 ? ((row.fa || 0) / row.po_qty * 100).toFixed(1) + '%' : '0%';
-                const percentQA = row.po_qty > 0 ? ((row.qa || 0) / row.po_qty * 100).toFixed(1) + '%' : '0%';
+            if (visibleRows.length === 0) {
+                const extraCols = (hasFA ? 2 : 0) + (hasQA ? 2 : 0) + (hasWIP ? 5 : 0);
+                const totalCols = 10 + (daftarTanggal.length || 1) + extraCols;
+                tbody.innerHTML = `<tr><td colspan="${totalCols}" style="text-align:center; padding:28px; color:#6b7280; font-weight:600;">Tidak ada item yang cocok dengan filter yang dipilih.</td></tr>`;
+                tfoot.innerHTML = '';
+                return;
+            }
 
+            visibleRows.forEach((row) => {
                 let trHtml = `
-                    <td>${row.no_urut || index + 1}</td>
+                    <td>${escapeHtml(row.displayNo)}</td>
                     <td><strong>${escapeHtml(row.cpn)}</strong></td>
                     <td><span class="harness-pill">${escapeHtml(row.size_harness) || '-'}</span></td>
                     <td>${escapeHtml(row.desc_part) || '-'}</td>
                     <td>${row.po_qty || 0}</td>
                 `;
-                if (daftarTanggal.length === 0) { trHtml += `<td>-</td>`; }
-                else {
+                if (daftarTanggal.length === 0) {
+                    trHtml += `<td>-</td>`;
+                } else {
                     daftarTanggal.forEach(tgl => {
-                        const shipment = myShipments.find(s => s.tanggal_kirim === tgl);
-                        if (shipment) { trHtml += `<td><span class="shipped-cell" onclick="bukaModalShipment(${shipment.id}, ${row.id}, '${tgl}', ${shipment.qty})">${shipment.qty}</span></td>`; }
-                        else { trHtml += `<td></td>`; }
+                        const shipment = row.myShipments.find(s => s.tanggal_kirim === tgl);
+                        if (shipment) {
+                            trHtml += `<td><span class="shipped-cell" onclick="bukaModalShipment(${shipment.id}, ${row.id}, '${tgl}', ${shipment.qty})">${shipment.qty}</span></td>`;
+                        } else {
+                            trHtml += `<td></td>`;
+                        }
                     });
                 }
-                trHtml += `<td><strong>${totalShipped}</strong></td><td style="color: ${gap > 0 ? '#dc2626' : '#1f7a4c'}; font-weight: 700;">${gap}</td>`;
-                if (hasFA) trHtml += `<td><strong>${row.fa || 0}</strong></td><td style="color: #B86516; font-weight: 700;">${percentFA}</td>`;
-                if (hasQA) trHtml += `<td><strong>${row.qa || 0}</strong></td><td style="color: #B86516; font-weight: 700;">${percentQA}</td>`;
-                if (hasWIP) { trHtml += `<td>${row.wip_skeleton || 0}</td><td>${row.wip_finish || 0}</td><td>${row.wip_keystation || 0}</td><td>${row.wip_manual_check || 0}</td><td>${row.ready_to_ship || 0}</td>`; }
+                trHtml += `<td><strong>${row.totalShipped}</strong></td><td style="color: ${row.gap > 0 ? '#dc2626' : '#1f7a4c'}; font-weight: 700;">${row.gap}</td>`;
+                if (hasFA) trHtml += `<td><strong>${row.fa || 0}</strong></td><td style="color: #B86516; font-weight: 700;">${row.percentFA}</td>`;
+                if (hasQA) trHtml += `<td><strong>${row.qa || 0}</strong></td><td style="color: #B86516; font-weight: 700;">${row.percentQA}</td>`;
+                if (hasWIP) {
+                    trHtml += `<td>${row.wip_skeleton || 0}</td><td>${row.wip_finish || 0}</td><td>${row.wip_keystation || 0}</td><td>${row.wip_manual_check || 0}</td><td>${row.ready_to_ship || 0}</td>`;
+                }
+                const safeRowJson = JSON.stringify({
+                    id: row.id, cpn: row.cpn, apn: row.apn, size_harness: row.size_harness,
+                    desc_part: row.desc_part, po_qty: row.po_qty, fa: row.fa, qa: row.qa,
+                    wip_skeleton: row.wip_skeleton, wip_finish: row.wip_finish,
+                    wip_keystation: row.wip_keystation, wip_manual_check: row.wip_manual_check,
+                    ready_to_ship: row.ready_to_ship, remarks: row.remarks
+                }).replace(/'/g, '&#39;');
+
                 trHtml += `
                     <td style="font-size: 11.5px; max-width: 300px; white-space: normal; color: #4b5563;">${escapeHtml(row.remarks) || '-'}</td>
                     <td>
-                        <button class="btn btn-warning btn-sm" onclick='bukaModalEdit(${JSON.stringify(row)})'>Edit</button>
-                        <button class="btn btn-primary btn-sm" onclick="tambahShipment(${row.id})">+ Ship</button>
-                        <button class="btn btn-danger btn-sm" onclick="hapusData(${row.id})">Delete</button>
+                        <button type="button" class="btn btn-warning btn-sm" onclick='bukaModalEdit(${safeRowJson})'>Edit</button>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="tambahShipment(${row.id})">+ Ship</button>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="hapusData(${row.id})">Delete</button>
                     </td>
                 `;
                 const tr = document.createElement('tr');
@@ -1457,19 +2068,17 @@
             let totalWipSkeleton = 0, totalWipFinish = 0, totalWipKeystation = 0, totalWipManual = 0, totalReadyToShip = 0;
             const totalPerTanggal = {}; daftarTanggal.forEach(tgl => totalPerTanggal[tgl] = 0);
 
-            dbProjects.forEach(row => {
+            visibleRows.forEach(row => {
                 totalPo += (row.po_qty || 0); totalFa += (row.fa || 0); totalQa += (row.qa || 0);
                 totalWipSkeleton += (row.wip_skeleton || 0); totalWipFinish += (row.wip_finish || 0);
                 totalWipKeystation += (row.wip_keystation || 0); totalWipManual += (row.wip_manual_check || 0);
                 totalReadyToShip += (row.ready_to_ship || 0);
 
-                const myShipments = dbShipments.filter(s => s.project_id === row.id);
-                const rowTotalShipped = myShipments.reduce((sum, s) => sum + (s.qty || 0), 0);
-                totalSemuaShipped += rowTotalShipped;
-                totalGap += ((row.po_qty || 0) - rowTotalShipped);
+                totalSemuaShipped += row.totalShipped;
+                totalGap += row.gap;
 
                 daftarTanggal.forEach(tgl => {
-                    const ship = myShipments.find(s => s.tanggal_kirim === tgl);
+                    const ship = row.myShipments.find(s => s.tanggal_kirim === tgl);
                     if (ship) { totalPerTanggal[tgl] += (ship.qty || 0); }
                 });
             });
@@ -1736,20 +2345,34 @@
             }
         }
 
-        async function hapusData(id) {
-            if (!confirm("Are you sure you want to delete this item and its shipment records?")) return;
+        function hapusData(id) {
+            openDeleteItemModal(id);
+        }
+
+        async function confirmHapusItem() {
+            const id = document.getElementById('delete-item-id').value;
+            const btn = document.getElementById('confirm-delete-item-btn');
+            if (!id) return;
+
+            btn.disabled = true;
+            btn.innerText = 'Deleting...';
+
             const item = dbProjects.find(p => String(p.id) === String(id));
             const label = item ? `${item.cpn}${item.desc_part ? ' (' + item.desc_part + ')' : ''}` : `Item #${id}`;
 
             const { error } = await supabaseClient.from('projects').delete().eq('id', id);
-            if (error) { alert("Failed to delete item: " + error.message); }
-            else {
+            if (error) {
+                btn.disabled = false;
+                btn.innerText = 'Yes, Delete Item';
+                alert("Failed to delete item: " + error.message);
+            } else {
                 await recordActivity(
                     'HAPUS',
                     'ITEM',
                     `Hapus Part: ${label}`,
                     `Order sebelumnya: ${item ? (item.po_qty || 0) : 0}`
                 );
+                closeDeleteItemModal();
                 showToast('Item deleted.');
                 loadData();
             }
@@ -1758,6 +2381,8 @@
         window.onclick = function (event) {
             if (event.target === document.getElementById('createProjectModal')) closeCreateProjectModal();
             if (event.target === document.getElementById('deleteProjectModal')) closeDeleteProjectModal();
+            if (event.target === document.getElementById('archiveProjectModal')) closeArchiveProjectModal();
+            if (event.target === document.getElementById('deleteItemModal')) closeDeleteItemModal();
             if (event.target === document.getElementById('addItemModal')) closeAddItemModal();
             if (event.target === document.getElementById('importModal')) closeImportModal();
             if (event.target === document.getElementById('addShipmentModal')) closeAddShipmentModal();

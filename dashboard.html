@@ -761,7 +761,7 @@
             </button>
             <div class="topbar-title">
                 <h1>Dashboard Overview</h1>
-                <p>Global Production &amp; Shipment Summary</p>
+                <p>Global Production &amp; Shipment Summary (Active Projects)</p>
             </div>
         </div>
         <div class="date-chip">
@@ -780,7 +780,7 @@
         <div class="stats-grid">
             <div class="stat-card">
                 <div>
-                    <div class="stat-label">Total Projects</div>
+                    <div class="stat-label">Active Projects</div>
                     <div class="stat-value" id="total-projects">0</div>
                     <div class="stat-sub" id="total-items-sub">0 registered part items</div>
                 </div>
@@ -793,9 +793,9 @@
 
             <div class="stat-card dark-accent">
                 <div>
-                    <div class="stat-label">Total Order (All)</div>
+                    <div class="stat-label">Total Order (Active)</div>
                     <div class="stat-value" id="all-order-qty">0</div>
-                    <div class="stat-sub">Combined PO across projects</div>
+                    <div class="stat-sub">Combined PO across active projects</div>
                 </div>
                 <div class="stat-icon" style="background-color: rgba(24, 24, 24, 0.08); color: #181818;">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -807,7 +807,7 @@
 
             <div class="stat-card green-accent">
                 <div>
-                    <div class="stat-label">Ready Percentage (All)</div>
+                    <div class="stat-label">Ready Percentage (Active)</div>
                     <div class="stat-value" id="all-ready-pct">0%</div>
                     <div class="stat-sub" id="all-ready-sub">0 ready out of 0 order</div>
                 </div>
@@ -841,7 +841,7 @@
                 <div class="analytics-header">
                     <div>
                         <h2>Readiness, Shipment &amp; WIP Curve Across Projects</h2>
-                        <p>Hover over any curve point to inspect percentages and unit counts per project</p>
+                        <p>Hover over any curve point to inspect percentages and unit counts per active project</p>
                     </div>
                     <div class="legend-row">
                         <span class="legend-pill"><span class="dot dot-orange"></span> Ready (%)</span>
@@ -858,7 +858,7 @@
                 <div class="analytics-header">
                     <div>
                         <h2>Overall Readiness Breakdown</h2>
-                        <p>Ready to Ship, Shipped, and Gap relative to Total Order</p>
+                        <p>Ready to Ship, Shipped, and Gap relative to Active Total Order</p>
                     </div>
                 </div>
                 <div class="overall-donut-wrap">
@@ -915,8 +915,27 @@
         const { createClient } = supabase;
         const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+        const ARCHIVE_STORAGE_KEY = 'versigent_archived_project_ids_v1';
+
         let curveChart = null;
         let donutChart = null;
+
+        function getLocalArchivedIds() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY) || '[]');
+                return Array.isArray(raw) ? raw.map(String) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function isProjectArchived(proj) {
+            const localIds = getLocalArchivedIds();
+            if (typeof proj.is_archived === 'boolean') {
+                return proj.is_archived || localIds.includes(String(proj.id));
+            }
+            return localIds.includes(String(proj.id));
+        }
 
         function openLogoutModal() {
             const modal = document.getElementById('logout-modal');
@@ -975,9 +994,12 @@
                 return;
             }
 
-            const projects = masterData || [];
-            const items = itemsData || [];
-            const shipments = shipData || [];
+            const activeMasterProjects = (masterData || []).filter(proj => !isProjectArchived(proj));
+            const activeProjectIds = new Set(activeMasterProjects.map(p => String(p.id)));
+
+            const items = (itemsData || []).filter(it => activeProjectIds.has(String(it.project_id)));
+            const activeItemIds = new Set(items.map(it => String(it.id)));
+            const shipments = (shipData || []).filter(s => activeItemIds.has(String(s.project_id)));
 
             const shipByItemId = {};
             shipments.forEach(s => {
@@ -988,7 +1010,7 @@
             let grandReady = 0;
             let grandShipped = 0;
 
-            const allProjects = projects.map(proj => {
+            const allProjects = activeMasterProjects.map(proj => {
                 const projItems = items.filter(it => String(it.project_id) === String(proj.id));
                 let totalOrder = 0;
                 let totalReady = 0;
@@ -1045,7 +1067,7 @@
         }
 
         function renderAnalyticsCharts(projects, grandOrder, grandReady, grandShipped, grandGap) {
-            const labels = projects.length > 0 ? projects.map(p => p.nama_project) : ['No Projects Yet'];
+            const labels = projects.length > 0 ? projects.map(p => p.nama_project) : ['No Active Projects'];
             const readySeries = projects.length > 0 ? projects.map(p => p.readyPct) : [0];
             const shippedSeries = projects.length > 0 ? projects.map(p => p.shippedPct) : [0];
             const wipSeries = projects.length > 0 ? projects.map(p => p.wipPct) : [0];

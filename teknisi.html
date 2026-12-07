@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Technicians - Tracking Output All Projects | Versigent</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f5f7;
+            color: #1f2937;
+            min-height: 100vh;
+        }
+        html { scroll-behavior: smooth; }
+        body { --sidebar-w: 264px; }
+        body.sidebar-collapsed { --sidebar-w: 78px; }
+
+        /* ---------- Sidebar ---------- */
+        .sidebar {
+            position: fixed; top: 0; left: 0; bottom: 0; width: var(--sidebar-w);
+            background: linear-gradient(180deg, #0f0f10 0%, #171717 55%, #1f1913 100%);
+            color: #ffffff; display: flex; flex-direction: column;
+            border-right: 3px solid #D47E27; z-index: 1500; overflow: hidden;
+            transition: width 0.25s ease, transform 0.25s ease;
+        }
+        .sidebar::before {
+            content: ''; position: absolute; top: -90px; right: -90px;
+            width: 240px; height: 240px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(212, 126, 39, 0.28) 0%, rgba(212, 126, 39, 0) 70%);
+            pointer-events: none;
+        }
+        .sidebar-brand {
+            position: relative; min-height: 84px; padding: 20px 18px;
+            display: flex; align-items: center; justify-content: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .logo-box {
+            background-color: #ffffff; padding: 7px 14px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); max-width: 100%;
+        }
+        .logo-box img { max-height: 36px; max-width: 100%; width: auto; display: block; object-fit: contain; }
+        .brand-mark {
+            display: none; width: 40px; height: 40px; border-radius: 12px;
+            background: linear-gradient(135deg, #D47E27 0%, #B86516 100%);
+            color: #ffffff; font-size: 20px; font-weight: 800;
+            align-items: center; justify-content: center;
+            box-shadow: 0 6px 16px rgba(212, 126, 39, 0.4);
+        }
+        .sidebar-nav { position: relative; flex: 1; overflow-y: auto; overflow-x: hidden; padding: 6px 14px 14px; }
+        .sidebar-nav::-webkit-scrollbar { width: 6px; }
+        .sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 999px; }
+        .nav-section-label {
+            font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px;
+            text-transform: uppercase; color: #7c8594; padding: 0 14px; margin: 20px 0 8px;
+        }
+        .nav-link {
+            display: flex; align-items: center; gap: 12px; padding: 11px 14px;
+            margin-bottom: 4px; border-radius: 10px; color: #c5ccd6; text-decoration: none;
+            font-size: 13.5px; font-weight: 600; white-space: nowrap;
+            transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+        }
+        .nav-link svg { width: 19px; height: 19px; flex-shrink: 0; color: #8b94a3; transition: color 0.2s ease; }
+        .nav-link:hover { background: rgba(255, 255, 255, 0.07); color: #ffffff; }
+        .nav-link:hover svg { color: #f5a642; }
+        .nav-link.active {
+            background: linear-gradient(135deg, rgba(212, 126, 39, 0.3) 0%, rgba(212, 126, 39, 0.1) 100%);
+            color: #ffffff; box-shadow: inset 3px 0 0 #D47E27;
+        }
+        .nav-link.active svg { color: #f5a642; }
+        .nav-soon {
+            margin-left: auto; font-size: 9.5px; font-weight: 700; letter-spacing: 0.5px;
+            text-transform: uppercase; color: #f5a642;
+            background: rgba(212, 126, 39, 0.16); border: 1px solid rgba(212, 126, 39, 0.35);
+            padding: 2px 7px; border-radius: 999px;
+        }
+        .sidebar-footer { position: relative; padding: 14px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+        .user-card {
+            display: flex; align-items: center; gap: 10px; padding: 10px;
+            border-radius: 12px; background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .user-avatar {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: linear-gradient(135deg, #D47E27 0%, #B86516 100%);
+            color: #ffffff; font-size: 15px; font-weight: 800;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .user-meta { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+        .user-meta #user-email {
+            max-width: 160px; overflow: hidden; text-overflow: ellipsis;
+            white-space: nowrap; font-size: 12.5px; font-weight: 600; color: #f9fafb;
+        }
+        .role-badge {
+            background-color: rgba(212, 126, 39, 0.2); color: #f5a642;
+            border: 1px solid rgba(212, 126, 39, 0.5); padding: 2px 10px;
+            border-radius: 999px; font-size: 10px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.6px; display: inline-block; margin-top: 4px;
+        }
+        .sidebar-logout {
+            width: 100%; margin-top: 10px; padding: 10px 14px; border-radius: 10px;
+            border: 1px solid rgba(239, 68, 68, 0.35); background-color: rgba(239, 68, 68, 0.14);
+            color: #fca5a5; font-size: 13px; font-weight: 600; letter-spacing: 0.4px;
+            cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+            gap: 8px; transition: all 0.2s ease;
+        }
+        .sidebar-logout:hover { background-color: #dc2626; border-color: #dc2626; color: #ffffff; }
+        .sidebar-backdrop {
+            position: fixed; inset: 0; background-color: rgba(17, 17, 17, 0.55);
+            backdrop-filter: blur(2px); opacity: 0; pointer-events: none;
+            transition: opacity 0.25s ease; z-index: 1400;
+        }
+
+        /* ---------- Main + Topbar ---------- */
+        .main { margin-left: var(--sidebar-w); min-width: 0; transition: margin-left 0.25s ease; }
+        .topbar {
+            position: sticky; top: 0; z-index: 1000; background: #ffffff;
+            border-bottom: 3px solid #D47E27; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+            padding: 12px 28px; display: flex; align-items: center;
+            justify-content: space-between; gap: 16px;
+        }
+        .topbar-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+        .menu-toggle {
+            width: 40px; height: 40px; flex-shrink: 0; border-radius: 10px;
+            border: 1.5px solid #e5e7eb; background: #ffffff; color: #374151;
+            cursor: pointer; display: inline-flex; align-items: center;
+            justify-content: center; transition: all 0.2s ease;
+        }
+        .menu-toggle:hover { border-color: #D47E27; color: #B86516; background: rgba(212, 126, 39, 0.08); }
+        .topbar-title h1 { font-size: 19px; font-weight: 700; letter-spacing: 0.3px; color: #111827; }
+        .topbar-title p { font-size: 12px; font-weight: 600; color: #B86516; margin-top: 2px; }
+        .date-chip {
+            display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px;
+            font-weight: 600; color: #4b5563; background: #f9fafb; border: 1px solid #e5e7eb;
+            padding: 7px 13px; border-radius: 999px; white-space: nowrap;
+        }
+        .date-chip svg { color: #D47E27; }
+        .toast {
+            position: fixed; right: 24px; bottom: 24px; background: #111111;
+            color: #ffffff; border-left: 4px solid #D47E27; padding: 12px 18px;
+            border-radius: 10px; font-size: 13px; font-weight: 600;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3); opacity: 0; transform: translateY(10px);
+            pointer-events: none; transition: opacity 0.25s ease, transform 0.25s ease; z-index: 3000;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+
+        @media (min-width: 901px) {
+            body.sidebar-collapsed .logo-box { display: none; }
+            body.sidebar-collapsed .brand-mark { display: flex; }
+            body.sidebar-collapsed .nav-text, body.sidebar-collapsed .nav-soon,
+            body.sidebar-collapsed .user-meta, body.sidebar-collapsed .sidebar-logout span { display: none; }
+            body.sidebar-collapsed .nav-section-label {
+                font-size: 0; height: 1px; padding: 0; margin: 14px 10px;
+                background: rgba(255, 255, 255, 0.12);
+            }
+            body.sidebar-collapsed .nav-link { justify-content: center; padding: 12px 0; }
+            body.sidebar-collapsed .user-card { justify-content: center; padding: 8px 0; background: none; border-color: transparent; }
+            body.sidebar-collapsed .sidebar-logout { padding: 10px 0; }
+            body.sidebar-collapsed .sidebar-footer { padding: 14px 10px; }
+        }
+
+        @media (max-width: 900px) {
+            .sidebar { width: 264px; transform: translateX(-100%); }
+            body.sidebar-open .sidebar { transform: translateX(0); box-shadow: 0 0 40px rgba(0, 0, 0, 0.45); }
+            body.sidebar-open .sidebar-backdrop { opacity: 1; pointer-events: auto; }
+            .main { margin-left: 0; }
+            .topbar { padding: 12px 16px; }
+            .date-chip { display: none; }
+        }
+
+        /* ---------- Content (Technicians) ---------- */
+        .container { max-width: 1260px; margin: 28px auto 56px; padding: 0 24px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card {
+            background: #ffffff; border-radius: 12px; padding: 16px 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); border-left: 4px solid #D47E27;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .stat-card.dark-accent { border-left-color: #181818; }
+        .stat-card.green-accent { border-left-color: #1f7a4c; }
+        .stat-label { font-size: 11.5px; color: #6b7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-value { font-size: 24px; font-weight: 800; color: #111827; margin-top: 4px; }
+        .stat-sub { font-size: 11.5px; color: #6b7280; margin-top: 2px; }
+        .stat-icon {
+            width: 40px; height: 40px; border-radius: 10px; background-color: rgba(212, 126, 39, 0.12);
+            color: #D47E27; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+
+        .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 20px; }
+        .section-heading h2 { font-size: 20px; font-weight: 700; color: #111827; }
+        .toolbar-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .search-box { position: relative; }
+        .search-box input {
+            padding: 10px 14px 10px 38px; border: 1.5px solid #d1d5db; border-radius: 8px;
+            font-size: 13.5px; width: 250px; background-color: #ffffff; color: #111827; transition: all 0.2s ease;
+        }
+        .search-box input:focus { outline: none; border-color: #D47E27; box-shadow: 0 0 0 3px rgba(212, 126, 39, 0.15); width: 280px; }
+        .search-box svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; stroke: #9ca3af; }
+
+        .btn { border: none; cursor: pointer; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; letter-spacing: 0.4px; transition: all 0.2s ease; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+        .btn:hover { transform: translateY(-1px); }
+        .btn-primary { background: linear-gradient(135deg, #D47E27 0%, #B86516 100%); color: #ffffff; box-shadow: 0 4px 10px rgba(212, 126, 39, 0.25); }
+        .btn-primary:hover { background: linear-gradient(135deg, #e08930 0%, #c46d19 100%); box-shadow: 0 6px 14px rgba(212, 126, 39, 0.35); }
+        .btn-secondary { background-color: #e5e7eb; color: #374151; }
+        .btn-secondary:hover { background-color: #d1d5db; }
+        .btn-confirm-danger { background-color: #dc2626; color: #ffffff; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25); }
+        .btn-confirm-danger:hover { background-color: #b91c1c; }
+
+        .table-card { background: #ffffff; border-radius: 12px; border: 1px solid #e5e7eb; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); overflow: hidden; }
+        .tech-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .tech-table th, .tech-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #eef0f3; }
+        .tech-table th { background-color: #181818; color: #ffffff; font-size: 12px; border-bottom: 2px solid #D47E27; }
+        .tech-table tbody tr:hover { background-color: rgba(212, 126, 39, 0.06); }
+        .role-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; background: rgba(212, 126, 39, 0.14); color: #9a510e; font-size: 11.5px; font-weight: 700; }
+        .btn-row { border: 1px solid transparent; cursor: pointer; padding: 5px 11px; border-radius: 7px; font-size: 11.5px; font-weight: 600; }
+        .btn-row.edit { background: rgba(212, 126, 39, 0.16); color: #9a510e; border-color: rgba(212, 126, 39, 0.35); }
+        .btn-row.delete { background: rgba(220, 38, 38, 0.1); color: #dc2626; border-color: rgba(220, 38, 38, 0.28); }
+        .table-footer { padding: 12px 18px; font-size: 12.5px; color: #6b7280; border-top: 1px solid #eef0f3; background: #fafafa; }
+
+        .modal-overlay { position: fixed; inset: 0; background-color: rgba(17, 17, 17, 0.65); backdrop-filter: blur(3px); display: none; justify-content: center; align-items: center; z-index: 2000; padding: 20px; }
+        .modal-overlay.active { display: flex; }
+        .modal-card { background: #ffffff; width: 100%; max-width: 400px; border-radius: 14px; padding: 26px; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25); border-top: 4px solid #D47E27; text-align: center; }
+        .modal-card.wide { max-width: 500px; text-align: left; }
+        .modal-card h3 { font-size: 19px; font-weight: 700; color: #111827; margin-bottom: 8px; }
+        .modal-card p { font-size: 13.5px; color: #6b7280; line-height: 1.55; margin-bottom: 22px; }
+        .modal-actions { display: flex; gap: 12px; justify-content: center; margin-top: 20px; }
+        .modal-actions .btn { flex: 1; padding: 11px 16px; }
+        .modal-card.wide .modal-actions { justify-content: flex-end; }
+        .modal-card.wide .modal-actions .btn { flex: 0 0 auto; min-width: 110px; }
+        .field { margin-bottom: 14px; }
+        .field label { display: block; font-size: 12.5px; font-weight: 600; color: #374151; margin-bottom: 6px; }
+        .field input, .field select { width: 100%; padding: 10px 12px; border: 1.5px solid #d1d5db; border-radius: 8px; font-size: 13.5px; }
+        .field input:disabled { background-color: #e5e7eb; color: #9ca3af; }
+        .form-error { color: #dc2626; font-size: 12px; font-weight: 600; margin-bottom: 10px; min-height: 18px; }
+
+        /* My Account Card (For Technician) */
+        .my-account-card { background: #ffffff; border-radius: 14px; padding: 30px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06); border: 1px solid #eceff3; border-top: 4px solid #D47E27; max-width: 500px; margin: 0 auto; text-align: center; }
+        .my-account-avatar { width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, #D47E27 0%, #B86516 100%); color: #ffffff; font-size: 32px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+        .my-account-card h2 { font-size: 22px; color: #111827; margin-bottom: 4px; }
+        .my-account-card p.email { font-size: 14px; color: #6b7280; margin-bottom: 20px; }
+        .my-account-detail { display: flex; justify-content: space-between; padding: 12px 0; border-top: 1px solid #f1f3f5; border-bottom: 1px solid #f1f3f5; margin-bottom: 20px; font-size: 14px; }
+        .my-account-detail span:first-child { color: #6b7280; font-weight: 600; }
+        .my-account-detail span:last-child { font-weight: 700; color: #111827; }
+    </style>
+</head>
+<body>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="logo-box"><img src="versigent-logo.png" alt="Versigent Logo"></div>
+            <div class="brand-mark" aria-hidden="true">V</div>
+        </div>
+        <nav class="sidebar-nav" id="sidebar-nav" aria-label="Main navigation"></nav>
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <div class="user-avatar" id="user-avatar">?</div>
+                <div class="user-meta">
+                    <span id="user-email">Loading account...</span>
+                    <span class="role-badge" id="user-role">-</span>
+                </div>
+            </div>
+            <button type="button" class="sidebar-logout" onclick="openLogoutModal()" title="Logout">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                <span>Logout</span>
+            </button>
+        </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="main">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Toggle sidebar" title="Toggle sidebar">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                </button>
+                <div class="topbar-title">
+                    <h1>Technicians</h1>
+                    <p>Technician Accounts &amp; Access Roles</p>
+                </div>
+            </div>
+            <div class="date-chip">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                <span id="today-label"></span>
+            </div>
+        </header>
+
+        <div class="container">
+            <!-- ENGINEER VIEW: Stats + Table -->
+            <div id="engineer-view">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div>
+                            <div class="stat-label">Total Accounts</div>
+                            <div class="stat-value" id="stat-total">0</div>
+                            <div class="stat-sub">Registered in system</div>
+                        </div>
+                        <div class="stat-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>
+                    </div>
+                    <div class="stat-card green-accent">
+                        <div>
+                            <div class="stat-label">Engineers</div>
+                            <div class="stat-value" id="stat-engineers">0</div>
+                            <div class="stat-sub" id="stat-engineers-sub">0% of total accounts</div>
+                        </div>
+                        <div class="stat-icon" style="background-color: rgba(31, 122, 76, 0.12); color: #1f7a4c;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg></div>
+                    </div>
+                    <div class="stat-card dark-accent">
+                        <div>
+                            <div class="stat-label">Technicians</div>
+                            <div class="stat-value" id="stat-techs">0</div>
+                            <div class="stat-sub">Active technicians</div>
+                        </div>
+                        <div class="stat-icon" style="background-color: rgba(24, 24, 24, 0.08); color: #181818;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></div>
+                    </div>
+                </div>
+
+                <div class="toolbar">
+                    <div class="section-heading">
+                        <h2>Account List</h2>
+                        <span>Manage email and role data for accounts in the system</span>
+                    </div>
+                    <div class="toolbar-actions">
+                        <div class="search-box">
+                            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                            <input type="text" id="search-input" placeholder="Search email or role..." oninput="renderTable()">
+                        </div>
+                        <div id="btn-area">
+                            <button type="button" class="btn btn-primary" onclick="openFormModal()">+ Add Account</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-card">
+                    <table class="tech-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>User ID (UID)</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tech-tbody">
+                            <tr><td colspan="5" style="text-align:center; padding:20px;">Loading data...</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="table-footer" id="table-footer">Showing 0 data</div>
+                </div>
+            </div>
+
+            <!-- TECHNICIAN VIEW: My Account -->
+            <div id="technician-view" style="display: none;">
+                <div class="my-account-card">
+                    <div class="my-account-avatar" id="my-avatar">T</div>
+                    <h2 id="my-email">-</h2>
+                    <p class="email" id="my-role-label">-</p>
+                    <div class="my-account-detail">
+                        <span>Role</span>
+                        <span id="my-role-value" class="role-pill">-</span>
+                    </div>
+                    <div class="my-account-detail">
+                        <span>User ID</span>
+                        <span id="my-uid" style="font-family: monospace; font-size: 12px;">-</span>
+                    </div>
+                    <button class="btn btn-primary" onclick="openMyPasswordModal()" style="width: 100%; margin-top: 10px;">Change My Password</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="form-modal">
+        <div class="modal-card wide">
+            <h3 id="form-modal-title">Add Account</h3>
+            <form id="tech-form" onsubmit="handleFormSubmit(event)">
+                <input type="hidden" id="tech-id">
+                <div class="field">
+                    <label for="tech-email">Email *</label>
+                    <input type="email" id="tech-email" placeholder="Example: technician@company.com" required>
+                </div>
+                <div class="field">
+                    <label for="tech-role">Role *</label>
+                    <select id="tech-role" required>
+                        <option value="teknisi">Technician</option>
+                        <option value="engineer">Engineer</option>
+                    </select>
+                </div>
+                <div class="field" id="password-field">
+                    <label for="tech-password">Password *</label>
+                    <input type="password" id="tech-password" placeholder="Minimum 6 characters">
+                    <small id="password-hint" style="color:#666; font-size:11px;">Required for new accounts.</small>
+                </div>
+                <div class="form-error" id="form-error"></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeFormModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="save-btn">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL CHANGE PASSWORD (MY ACCOUNT) -->
+    <div class="modal-overlay" id="my-password-modal">
+        <div class="modal-card wide">
+            <h3>Change My Password</h3>
+            <form id="my-password-form" onsubmit="handleMyPasswordSubmit(event)">
+                <div class="field">
+                    <label for="new-my-password">New Password *</label>
+                    <input type="password" id="new-my-password" placeholder="Minimum 6 characters" required>
+                </div>
+                <div class="form-error" id="my-password-error"></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeMyPasswordModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="save-my-password-btn">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="delete-modal">
+        <div class="modal-card">
+            <h3>Delete Account?</h3>
+            <p id="delete-desc">This account profile will be deleted from the profiles database.</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+                <button type="button" class="btn btn-confirm-danger" id="confirm-delete-btn">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="logout-modal" onclick="handleBackdropClick(event)">
+        <div class="modal-card">
+            <h3>Logout?</h3>
+            <p>You will be signed out of the current session.</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeLogoutModal()">Cancel</button>
+                <button type="button" class="btn btn-confirm-danger" onclick="confirmLogout()">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://zecgtxqkkecnunjgiwxe.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InplY2d0eHFra2VjbnVuamdpd3hlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTM0NjAsImV4cCI6MjExMTk4OTQ2MH0.8OpT0x7YEJt8Qp5lqPmcW5w2a55ZV2WIgM_5EVMbo_M';
+        const TABLE_NAME = 'profiles';
+
+        const { createClient } = supabase;
+        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let technicians = [];
+        let pendingDeleteId = null;
+        let currentUserId = null;
+        let isEngineer = false;
+        let currentUserEmail = '';
+        let currentUserRole = '';
+        let currentUserUid = '';
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            initSidebar();
+            await checkUser();
+            await loadTechnicians();
+        });
+
+        // --- SIDEBAR LOGIC ---
+        const ICONS = {
+            dashboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg>',
+            projects: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>',
+            users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>',
+            truck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>',
+            file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>'
+        };
+        const NAV_GROUPS = [{ label: 'Main Menu', items: [{ id: 'dashboard', text: 'Dashboard', icon: 'dashboard', href: 'dashboard.html' }, { id: 'projects', text: 'Projects', icon: 'projects', href: 'dashboard.html#projects-section' }] }, { label: 'Management', items: [{ id: 'technicians', text: 'Technicians', icon: 'users', href: 'teknisi.html' }, { id: 'shipments', text: 'Shipments', icon: 'truck', href: 'shipment.html', soon: true }, { id: 'reports', text: 'Reports', icon: 'file', href: 'laporan.html', soon: true }] }];
+        function isMobile() { return window.matchMedia('(max-width: 900px)').matches; }
+        function isNavActive(item) { const page = (location.pathname.split('/').pop() || 'dashboard.html').toLowerCase(); if (item.id === 'dashboard') return page === 'dashboard.html' && location.hash !== '#projects-section'; if (item.id === 'projects') return page === 'project.html' || (page === 'dashboard.html' && location.hash === '#projects-section'); return page === item.href.toLowerCase(); }
+        function renderSidebar() { const nav = document.getElementById('sidebar-nav'); nav.innerHTML = NAV_GROUPS.map(group => `<div class="nav-section-label">${group.label}</div>${group.items.map(item => `<a class="nav-link ${isNavActive(item) ? 'active' : ''}" href="${item.href}" title="${item.text}" ${item.soon ? 'data-soon="1"' : ''}>${ICONS[item.icon]}<span class="nav-text">${item.text}</span>${item.soon ? '<span class="nav-soon">Soon</span>' : ''}</a>`).join('')}`).join(''); }
+        let toastTimer = null;
+        function showToast(message) { const t = document.getElementById('toast'); t.innerText = message; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400); }
+        function toggleSidebar() { if (isMobile()) document.body.classList.toggle('sidebar-open'); else { const collapsed = document.body.classList.toggle('sidebar-collapsed'); try { localStorage.setItem('sidebarCollapsed', collapsed ? '1' : '0'); } catch (e) {} } }
+        function closeSidebarMobile() { document.body.classList.remove('sidebar-open'); }
+        function initSidebar() { renderSidebar(); try { if (localStorage.getItem('sidebarCollapsed') === '1' && !isMobile()) document.body.classList.add('sidebar-collapsed'); } catch (e) {} document.getElementById('menu-toggle').addEventListener('click', toggleSidebar); document.getElementById('sidebar-backdrop').addEventListener('click', closeSidebarMobile); document.getElementById('sidebar-nav').addEventListener('click', function (e) { const link = e.target.closest('a.nav-link'); if (!link) return; if (link.dataset.soon === '1') { e.preventDefault(); showToast(link.getAttribute('title') + ' page is coming soon.'); } if (isMobile()) closeSidebarMobile(); }); document.getElementById('today-label').innerText = new Date().toLocaleDateString('en-US', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' }); }
+
+        // --- AUTH & DATA ---
+        async function checkUser() {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) { window.location.href = 'index.html'; return; }
+            
+            currentUserId = user.id;
+            currentUserEmail = user.email;
+            document.getElementById('user-email').innerText = user.email;
+            document.getElementById('user-avatar').innerText = (user.email || '?').charAt(0).toUpperCase();
+            
+            const { data: profile } = await supabaseClient.from('profiles').select('role').eq('id', user.id).single();
+            
+            if (profile) {
+                currentUserRole = profile.role;
+                currentUserUid = user.id;
+                document.getElementById('user-role').innerText = profile.role;
+                isEngineer = (profile.role === 'engineer');
+
+                if (isEngineer) {
+                    document.getElementById('engineer-view').style.display = 'block';
+                    document.getElementById('technician-view').style.display = 'none';
+                } else {
+                    document.getElementById('engineer-view').style.display = 'none';
+                    document.getElementById('technician-view').style.display = 'block';
+                    
+                    document.getElementById('my-email').innerText = user.email;
+                    document.getElementById('my-avatar').innerText = (user.email || '?').charAt(0).toUpperCase();
+                    document.getElementById('my-role-label').innerText = 'Role: ' + profile.role;
+                    document.getElementById('my-role-value').innerText = profile.role;
+                    document.getElementById('my-uid').innerText = user.id;
+                }
+            }
+        }
+
+        async function loadTechnicians() {
+            if (!isEngineer) return; 
+            
+            const tbody = document.getElementById('tech-tbody');
+            const { data, error } = await supabaseClient.from(TABLE_NAME).select('*').order('email', { ascending: true });
+            if (error) { tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:red; padding:20px;">Error: ${error.message}</td></tr>`; return; }
+            technicians = data || [];
+            updateStats();
+            renderTable();
+        }
+
+        function updateStats() {
+            const total = technicians.length;
+            const engineers = technicians.filter(t => t.role === 'engineer').length;
+            const techs = technicians.filter(t => t.role === 'teknisi').length;
+            const pct = total > 0 ? Math.round((engineers / total) * 100) : 0;
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-engineers').textContent = engineers;
+            document.getElementById('stat-engineers-sub').textContent = `${pct}% of total accounts`;
+            document.getElementById('stat-techs').textContent = techs;
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tech-tbody');
+            const footer = document.getElementById('table-footer');
+            const query = (document.getElementById('search-input').value || '').toLowerCase().trim();
+
+            const filtered = technicians.filter(t => { const haystack = `${t.email || ''} ${t.role || ''}`.toLowerCase(); return !query || haystack.includes(query); });
+            
+            if (filtered.length === 0) { 
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:20px;">No matching account data.</td></tr>`; 
+                footer.textContent = 'Showing 0 data'; 
+                return; 
+            }
+            
+            tbody.innerHTML = filtered.map((t, idx) => {
+                const isMyRow = (t.id === currentUserId);
+
+                let actionButtons = '<span style="color:#9ca3af; font-size:11px;">-</span>';
+                
+                if (isEngineer) {
+                    const isSelf = (t.id === currentUserId);
+                    actionButtons = `
+                        <button class="btn-row edit" onclick="openEditModal('${t.id}')">Edit</button>
+                        ${isSelf ? '' : `<button class="btn-row delete" onclick="openDeleteModal('${t.id}', '${t.email}')">Delete</button>`}
+                    `;
+                }
+
+                return `
+                <tr>
+                    <td>${idx + 1}</td>
+                    <td><strong>${t.email || '-'}</strong> ${isMyRow ? '<span style="font-size:10px; color:#D47E27;">(You)</span>' : ''}</td>
+                    <td><span class="role-pill">${t.role || '-'}</span></td>
+                    <td style="font-family:monospace; font-size:11px; color:#666;">${t.id.substring(0, 12)}...</td>
+                    <td>${actionButtons}</td>
+                </tr>
+                `;
+            }).join('');
+            footer.textContent = `Showing ${filtered.length} of ${technicians.length} accounts`;
+        }
+
+        function openFormModal() {
+            document.getElementById('form-modal-title').textContent = 'Add Account';
+            document.getElementById('tech-form').reset();
+            document.getElementById('tech-id').value = '';
+            document.getElementById('tech-email').disabled = false;
+            document.getElementById('tech-role').disabled = false;
+            document.getElementById('tech-password').value = '';
+            document.getElementById('tech-password').required = true;
+            document.getElementById('password-hint').innerText = 'Required for new accounts. Minimum 6 characters.';
+            document.getElementById('form-error').textContent = '';
+            document.getElementById('form-modal').classList.add('active');
+        }
+
+        function openEditModal(id) {
+            const tech = technicians.find(t => String(t.id) === String(id));
+            if (!tech) return;
+
+            const isEditingSelf = (tech.id === currentUserId);
+
+            document.getElementById('form-modal-title').textContent = isEditingSelf ? 'Edit My Profile' : 'Edit Account';
+            document.getElementById('tech-id').value = tech.id;
+            
+            document.getElementById('tech-email').value = tech.email;
+            document.getElementById('tech-email').disabled = !isEngineer; 
+            
+            document.getElementById('tech-role').value = tech.role;
+            document.getElementById('tech-role').disabled = !isEngineer;
+
+            document.getElementById('tech-password').value = '';
+            document.getElementById('tech-password').required = false;
+            document.getElementById('password-hint').innerText = isEditingSelf ? 'Enter your new password.' : 'Leave blank if you do not want to change the password.';
+
+            document.getElementById('form-error').textContent = '';
+            document.getElementById('form-modal').classList.add('active');
+        }
+
+        function closeFormModal() { document.getElementById('form-modal').classList.remove('active'); }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            const errEl = document.getElementById('form-error');
+            const saveBtn = document.getElementById('save-btn');
+            errEl.textContent = '';
+            
+            const id = document.getElementById('tech-id').value;
+            const email = document.getElementById('tech-email').value.trim();
+            
+            let role = document.getElementById('tech-role').value;
+            if (!isEngineer) {
+                const originalTech = technicians.find(t => String(t.id) === String(id));
+                role = originalTech ? originalTech.role : 'teknisi';
+            }
+
+            const password = document.getElementById('tech-password').value;
+
+            if (!email) { errEl.textContent = 'Email is required.'; return; }
+            if (!id && !password) { errEl.textContent = 'Password is required for new accounts.'; return; }
+            if (password && password.length < 6) { errEl.textContent = 'Password must be at least 6 characters.'; return; }
+
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            const token = session?.access_token;
+
+            try {
+                if (id) {
+                    if (password) {
+                        const resPass = await fetch(`${SUPABASE_URL}/functions/v1/manage-users`, { 
+                            method: 'POST', 
+                            headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }, 
+                            body: JSON.stringify({ action: 'update_password', uid: id, password: password }) 
+                        });
+                        if (!resPass.ok) { const err = await resPass.json(); throw new Error(err.error); }
+                    }
+                    
+                    if (isEngineer) {
+                        const { error } = await supabaseClient.from(TABLE_NAME).update({ role }).eq('id', id);
+                        if (error) throw error;
+                    }
+                    
+                    showToast(isEngineer ? 'Account updated' : 'Your password has been changed');
+                } else {
+                    const res = await fetch(`${SUPABASE_URL}/functions/v1/manage-users`, { 
+                        method: 'POST', 
+                        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }, 
+                        body: JSON.stringify({ action: 'create', email, password, role }) 
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error);
+                    showToast('New account created successfully');
+                }
+                closeFormModal();
+                await loadTechnicians();
+            } catch (error) {
+                errEl.textContent = 'Failed: ' + error.message;
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Save';
+            }
+        }
+
+        // --- MY ACCOUNT PASSWORD LOGIC ---
+        function openMyPasswordModal() {
+            document.getElementById('my-password-form').reset();
+            document.getElementById('my-password-error').textContent = '';
+            document.getElementById('my-password-modal').classList.add('active');
+        }
+        function closeMyPasswordModal() { document.getElementById('my-password-modal').classList.remove('active'); }
+
+        async function handleMyPasswordSubmit(e) {
+            e.preventDefault();
+            const errEl = document.getElementById('my-password-error');
+            const saveBtn = document.getElementById('save-my-password-btn');
+            errEl.textContent = '';
+            
+            const password = document.getElementById('new-my-password').value;
+
+            if (!password) { errEl.textContent = 'New password is required.'; return; }
+            if (password.length < 6) { errEl.textContent = 'Password must be at least 6 characters.'; return; }
+
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            const token = session?.access_token;
+
+            try {
+                const resPass = await fetch(`${SUPABASE_URL}/functions/v1/manage-users`, { 
+                    method: 'POST', 
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }, 
+                    body: JSON.stringify({ action: 'update_password', uid: currentUserId, password: password }) 
+                });
+                if (!resPass.ok) { const err = await resPass.json(); throw new Error(err.error); }
+                
+                showToast('Your password has been changed');
+                closeMyPasswordModal();
+            } catch (error) {
+                errEl.textContent = 'Failed: ' + error.message;
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Save';
+            }
+        }
+
+        // --- DELETE & LOGOUT ---
+        function openDeleteModal(id, email) { pendingDeleteId = id; document.getElementById('delete-desc').textContent = `Delete profile "${email}"?`; document.getElementById('delete-modal').classList.add('active'); }
+        function closeDeleteModal() { pendingDeleteId = null; document.getElementById('delete-modal').classList.remove('active'); }
+        document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+            if (!pendingDeleteId) return;
+            const { error } = await supabaseClient.from(TABLE_NAME).delete().eq('id', pendingDeleteId);
+            closeDeleteModal();
+            if (error) showToast('Failed: ' + error.message);
+            else { showToast('Profile deleted'); await loadTechnicians(); }
+        });
+        function openLogoutModal() { document.getElementById('logout-modal').classList.add('active'); }
+        function closeLogoutModal() { document.getElementById('logout-modal').classList.remove('active'); }
+        function handleBackdropClick(event) { if (event.target.id === 'logout-modal') closeLogoutModal(); }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLogoutModal(); });
+        async function confirmLogout() { await supabaseClient.auth.signOut(); window.location.href = 'index.html'; }
+    </script>
+</body>
+</html>

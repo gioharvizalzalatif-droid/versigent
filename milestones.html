@@ -781,9 +781,9 @@
                     <p>Latest target date per stage, compared with today (<strong id="ms-today">-</strong>). Click a stage to see parts and mark them done.</p>
                 </div>
                 <div class="legend-row">
-                    <span class="ms-pill late">Overdue</span>
-                    <span class="ms-pill today">Due Today</span>
-                    <span class="ms-pill done">Done</span>
+                    <span class="ms-pill late">Overdue / Completed late</span>
+                    <span class="ms-pill today">Due today / Completed on target</span>
+                    <span class="ms-pill done">Completed early / Done</span>
                     <span class="ms-pill">Open</span>
                 </div>
             </div>
@@ -799,7 +799,7 @@
             <h3 id="ms-detail-title">Milestone</h3>
             <div class="ms-table-wrap">
                 <table class="ms-table">
-                    <thead><tr><th>Part</th><th>Target</th><th>Status</th><th>Done</th></tr></thead>
+                    <thead><tr><th>Part</th><th>Target</th><th>Status</th><th>Done</th><th>Completion date</th></tr></thead>
                     <tbody id="ms-detail-body"></tbody>
                 </table>
             </div>
@@ -901,13 +901,34 @@
             return r.target_date < today ? 'late' : r.target_date === today ? 'today' : 'open';
         }
 
+        function milestoneVisualStatus(r) {
+            if (!r.is_done || !r.target_date || !r.done_date) return rowStatus(r);
+            return r.done_date > r.target_date ? 'late' : r.done_date === r.target_date ? 'today' : 'done';
+        }
+
+        function milestoneStatusLabel(r) {
+            if (!r.is_done) {
+                return { late: 'Overdue', today: 'Due today', open: 'On schedule' }[rowStatus(r)];
+            }
+            if (r.target_date && r.done_date) {
+                if (r.done_date > r.target_date) return 'Completed late';
+                if (r.done_date < r.target_date) return 'Completed early';
+                return 'Completed on target';
+            }
+            return 'Completed';
+        }
+
         // Status satu milestone di satu project: telat mengalahkan hari ini, hijau hanya jika SEMUA part selesai
         function summarize(rows) {
             const count = s => rows.filter(r => rowStatus(r) === s).length;
             const done = count('done'), late = count('late'), today = count('today');
-            const status = late ? 'late' : today ? 'today' : done === rows.length ? 'done' : 'open';
+            const completedLate = rows.filter(r => milestoneVisualStatus(r) === 'late' && r.is_done).length;
+            const completedOnTarget = rows.filter(r => milestoneVisualStatus(r) === 'today' && r.is_done).length;
+            const status = late || completedLate ? 'late'
+                : today || completedOnTarget ? 'today'
+                : done === rows.length ? 'done' : 'open';
             const max = rows.map(r => r.target_date).filter(Boolean).sort().pop() || null;
-            return { total: rows.length, done, late, today, status, max };
+            return { total: rows.length, done, late, today, completedLate, completedOnTarget, status, max };
         }
 
         // Supabase membatasi 1000 baris per permintaan, jadi diambil bertahap
@@ -949,8 +970,10 @@
                     const list = rows.filter(r => r.milestone === m.key);
                     if (!list.length) return '';
                     const s = summarize(list);
-                    const note = s.status === 'late' ? `${s.late} overdue`
-                        : s.status === 'today' ? `${s.today} due today`
+                    const note = s.late ? `${s.late} overdue${s.completedLate ? `, ${s.completedLate} completed late` : ''}`
+                        : s.completedLate ? `${s.completedLate} completed late`
+                        : s.today ? `${s.today} due today${s.completedOnTarget ? `, ${s.completedOnTarget} completed on target` : ''}`
+                        : s.completedOnTarget ? `${s.completedOnTarget} completed on target`
                         : s.status === 'done' ? 'Completed' : 'On schedule';
                     return `<button type="button" class="ms-tile ${s.status}" data-project="${escapeHtml(proj.id)}" data-key="${m.key}">
                         <span class="ms-name">${m.label}</span>
@@ -993,15 +1016,15 @@
             const m = MILESTONES.find(x => x.key === msOpen.key);
             const rows = msRows.filter(r => r.project_id === msOpen.projectId && r.milestone === msOpen.key)
                 .sort((a, b) => (a.is_done - b.is_done) || String(a.target_date).localeCompare(String(b.target_date)));
-            const label = { late: 'Overdue', today: 'Due today', done: 'Completed', open: 'On schedule' };
             document.getElementById('ms-detail-title').innerText = `${proj.nama_project} - ${m.label}`;
             document.getElementById('ms-detail-body').innerHTML = rows.map(r => `
                 <tr>
                     <td><strong>${escapeHtml(r.cpn)}</strong><div class="ms-family">${escapeHtml(r.family)}</div></td>
                     <td>${fmtDate(r.target_date)}</td>
-                    <td><span class="ms-pill ${rowStatus(r)}">${label[rowStatus(r)]}</span>
+                    <td><span class="ms-pill ${milestoneVisualStatus(r)}">${milestoneStatusLabel(r)}</span>
                         ${r.is_done && r.done_date ? `<div class="ms-family">on ${fmtDate(r.done_date)}</div>` : ''}</td>
                     <td><input type="checkbox" data-row="${r.id}" ${r.is_done ? 'checked' : ''} aria-label="Done"></td>
+                    <td><input type="date" data-done-date="${r.id}" value="${r.done_date || ''}" ${r.is_done ? '' : 'disabled'} aria-label="Completion date for ${escapeHtml(r.cpn)}"></td>
                 </tr>`).join('');
             document.getElementById('ms-detail').classList.add('active');
         }
@@ -1011,10 +1034,17 @@
             document.getElementById('ms-detail').classList.remove('active');
         }
 
-        async function setMilestoneDone(ids, done) {
+        async function setMilestoneDone(ids, done, doneDate = todayISO()) {
             const { error } = await supabaseClient.from('project_milestones')
-                .update({ is_done: done, done_date: done ? todayISO() : null }).in('id', ids);
+                .update({ is_done: done, done_date: done ? doneDate : null }).in('id', ids);
             if (error) showToast('Failed to save: ' + error.message);
+            await loadMilestones();
+        }
+
+        async function setMilestoneDoneDate(id, doneDate) {
+            const { error } = await supabaseClient.from('project_milestones')
+                .update({ done_date: doneDate || null }).eq('id', id);
+            if (error) showToast('Failed to save completion date: ' + error.message);
             await loadMilestones();
         }
 
@@ -1126,6 +1156,7 @@
         });
         document.addEventListener('change', e => {
             if (e.target.dataset.row) setMilestoneDone([e.target.dataset.row], e.target.checked);
+            if (e.target.dataset.doneDate) setMilestoneDoneDate(e.target.dataset.doneDate, e.target.value);
         });
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape') { closeMilestoneDetail(); closeMatrixImport(); }

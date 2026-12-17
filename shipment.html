@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shipping Management | Versigent</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --brand: #D47E27;
+            --brand-dark: #B86516;
+            --brand-soft: rgba(212, 126, 39, 0.12);
+            --brand-border: rgba(212, 126, 39, 0.35);
+            --bg-page: #f3f4f6;
+            --surface: #ffffff;
+            --surface-subtle: #f8fafc;
+            --text-main: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 14px;
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.07);
+            --shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.22);
+            --sidebar-w: 264px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-page);
+            color: var(--text-main);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+        body.sidebar-collapsed { --sidebar-w: 78px; }
+
+        /* ---------- Sidebar ---------- */
+        .sidebar {
+            position: fixed;
+            top: 0; left: 0; bottom: 0;
+            width: var(--sidebar-w);
+            background: linear-gradient(180deg, #0f0f10 0%, #171717 55%, #1f1913 100%);
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            border-right: 3px solid var(--brand);
+            z-index: 1500;
+            overflow: hidden;
+            transition: width 0.25s ease, transform 0.25s ease;
+        }
+        .sidebar::before {
+            content: '';
+            position: absolute;
+            top: -90px; right: -90px;
+            width: 240px; height: 240px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(212, 126, 39, 0.28) 0%, rgba(212, 126, 39, 0) 70%);
+            pointer-events: none;
+        }
+        .sidebar-brand {
+            position: relative;
+            min-height: 84px;
+            padding: 20px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .logo-box {
+            background-color: #ffffff;
+            padding: 7px 14px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+            max-width: 100%;
+        }
+        .logo-box img { max-height: 36px; max-width: 100%; width: auto; display: block; object-fit: contain; }
+        .brand-mark {
+            display: none;
+            width: 40px; height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
+            color: #ffffff;
+            font-size: 20px; font-weight: 800;
+            align-items: center; justify-content: center;
+            box-shadow: 0 6px 16px rgba(212, 126, 39, 0.4);
+        }
+        .sidebar-nav {
+            position: relative;
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 6px 14px 14px;
+        }
+        .sidebar-nav::-webkit-scrollbar { width: 6px; }
+        .sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 999px; }
+        .nav-section-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            color: #7c8594;
+            padding: 0 14px;
+            margin: 20px 0 8px;
+        }
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 14px;
+            margin-bottom: 4px;
+            border-radius: 10px;
+            color: #c5ccd6;
+            text-decoration: none;
+            font-size: 13.5px;
+            font-weight: 500;
+            white-space: nowrap;
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+        .nav-link svg { width: 19px; height: 19px; flex-shrink: 0; color: #8b94a3; transition: color 0.2s ease; }
+        .nav-link:hover { background: rgba(255, 255, 255, 0.07); color: #ffffff; }
+        .nav-link:hover svg { color: #f5a642; }
+        .nav-link.active {
+            background: linear-gradient(135deg, rgba(212, 126, 39, 0.3) 0%, rgba(212, 126, 39, 0.1) 100%);
+            color: #ffffff;
+            font-weight: 600;
+            box-shadow: inset 3px 0 0 var(--brand);
+        }
+        .nav-link.active svg { color: #f5a642; }
+        .nav-soon {
+            margin-left: auto;
+            font-size: 9.5px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase;
+            color: #f5a642; background: rgba(212, 126, 39, 0.16); border: 1px solid rgba(212, 126, 39, 0.35);
+            padding: 2px 7px; border-radius: 999px;
+        }
+        .sidebar-footer { position: relative; padding: 14px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+        .user-card {
+            display: flex; align-items: center; gap: 10px; padding: 10px;
+            border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .user-avatar {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
+            color: #ffffff; font-size: 14px; font-weight: 700;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .user-meta { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+        .user-meta #user-email {
+            max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+            font-size: 12.5px; font-weight: 600; color: #f9fafb;
+        }
+        .role-badge {
+            background-color: rgba(212, 126, 39, 0.2); color: #f5a642; border: 1px solid rgba(212, 126, 39, 0.5);
+            padding: 2px 10px; border-radius: 999px; font-size: 10px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.6px; display: inline-block; margin-top: 4px;
+        }
+        .sidebar-logout {
+            width: 100%; margin-top: 10px; padding: 10px 14px; border-radius: 10px;
+            border: 1px solid rgba(239, 68, 68, 0.35); background-color: rgba(239, 68, 68, 0.14);
+            color: #fca5a5; font-size: 13px; font-weight: 600; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease;
+        }
+        .sidebar-logout:hover { background-color: #dc2626; border-color: #dc2626; color: #ffffff; }
+        .sidebar-backdrop {
+            position: fixed; inset: 0; background-color: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity 0.25s ease; z-index: 1400;
+        }
+
+        /* ---------- Main + Topbar ---------- */
+        .main { margin-left: var(--sidebar-w); min-width: 0; transition: margin-left 0.25s ease; }
+        .topbar {
+            position: sticky; top: 0; z-index: 1000;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            padding: 14px 32px;
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+        }
+        .topbar-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+        .menu-toggle {
+            width: 38px; height: 38px; flex-shrink: 0; border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color); background: #fff; color: var(--text-secondary);
+            cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s ease;
+        }
+        .menu-toggle:hover { border-color: var(--brand); color: var(--brand-dark); background: var(--brand-soft); }
+        .topbar-title h1 { font-size: 18px; font-weight: 700; color: var(--text-main); letter-spacing: -0.01em; }
+        .topbar-title p { font-size: 12px; font-weight: 500; color: var(--text-muted); margin-top: 1px; }
+        .date-chip {
+            display: inline-flex; align-items: center; gap: 8px;
+            font-size: 12.5px; font-weight: 500; color: var(--text-secondary);
+            background: var(--surface-subtle); border: 1px solid var(--border-color);
+            padding: 7px 14px; border-radius: 999px; white-space: nowrap;
+        }
+        .date-chip svg { color: var(--brand); }
+
+        .toast {
+            position: fixed; right: 24px; bottom: 24px;
+            background: #0f172a; color: #ffffff; border-left: 4px solid var(--brand);
+            padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 500;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+            opacity: 0; transform: translateY(10px); pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease; z-index: 3500;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+
+        /* ---------- Page Content ---------- */
+        .container { max-width: 1400px; margin: 0 auto; padding: 24px 32px 56px; }
+
+        /* KPI Summary Strip */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+        .kpi-card {
+            background: var(--surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 16px 18px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .kpi-card:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+        .kpi-label { font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+        .kpi-value { font-size: 24px; font-weight: 800; color: var(--text-main); margin-top: 4px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+        .kpi-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
+        .kpi-icon {
+            width: 42px; height: 42px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .kpi-icon.total { background: var(--brand-soft); color: var(--brand-dark); }
+        .kpi-icon.prepared { background: #f1f5f9; color: #475569; }
+        .kpi-icon.transit { background: #eff6ff; color: #1d4ed8; }
+        .kpi-icon.delivered { background: #ecfdf5; color: #047857; }
+
+        /* Toolbar & Controls Card */
+        .controls-panel {
+            background: var(--surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 16px 18px;
+            margin-bottom: 18px;
+            box-shadow: var(--shadow-sm);
+        }
+        .page-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .section-heading h2 { font-size: 16px; font-weight: 700; color: var(--text-main); }
+        .section-heading span { font-size: 12px; color: var(--text-muted); }
+        .toolbar-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+        .search-box { position: relative; }
+        .search-box input {
+            padding: 8px 12px 8px 36px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            width: 260px;
+            background: var(--surface-subtle);
+            transition: all 0.2s ease;
+        }
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--brand);
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(212, 126, 39, 0.14);
+            width: 300px;
+        }
+        .search-box svg {
+            position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+            width: 15px; height: 15px; stroke: #94a3b8; pointer-events: none;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-top: 12px;
+            align-items: center;
+        }
+        .filter-label {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-right: 4px;
+        }
+        .filter-chip {
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid var(--border-color);
+            background: #fff;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .filter-chip:hover { border-color: var(--brand); color: var(--brand-dark); background: #fffaf5; }
+        .filter-chip.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+        .filter-chip .count {
+            background: #f1f5f9;
+            color: var(--text-secondary);
+            padding: 1px 7px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        .filter-chip.active .count { background: var(--brand); color: #fff; }
+
+        /* Buttons */
+        .btn {
+            border: none; cursor: pointer; padding: 9px 15px; border-radius: var(--radius-sm);
+            font-size: 12.5px; font-weight: 600; transition: all 0.18s ease;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            text-decoration: none; font-family: inherit;
+        }
+        .btn:hover { transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+            color: #fff;
+            box-shadow: 0 3px 10px rgba(212, 126, 39, 0.28);
+        }
+        .btn-primary:hover { background: linear-gradient(135deg, #e08930, #c46d19); box-shadow: 0 5px 14px rgba(212, 126, 39, 0.35); }
+        .btn-outline {
+            background: #fff; color: var(--text-secondary); border: 1px solid var(--border-color);
+        }
+        .btn-outline:hover { border-color: var(--brand); color: var(--brand-dark); background: #fffaf5; }
+        .btn-warning { background: var(--brand-soft); color: #9a510e; border: 1px solid var(--brand-border); }
+        .btn-warning:hover { background: var(--brand); color: #fff; }
+        .btn-danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        .btn-danger:hover { background: #dc2626; color: #fff; border-color: #dc2626; }
+        .btn-secondary { background: #f1f5f9; color: #334155; border: 1px solid var(--border-color); }
+        .btn-secondary:hover { background: #e2e8f0; }
+        .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 6px; }
+        .btn-confirm-danger { background-color: #dc2626; color: #ffffff; box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25); }
+        .btn-confirm-danger:hover { background-color: #b91c1c; }
+
+        /* AWB Group Cards */
+        .awb-group-list { display: flex; flex-direction: column; gap: 16px; }
+        .awb-group-card {
+            background: var(--surface);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            border-left: 4px solid #64748b;
+            transition: box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .awb-group-card:hover { box-shadow: var(--shadow-md); }
+        .awb-group-card.card-Prepared { border-left-color: #64748b; }
+        .awb-group-card.card-InTransit { border-left-color: #2563eb; }
+        .awb-group-card.card-Delivered { border-left-color: #059669; }
+        .awb-group-card.card-Cancelled { border-left-color: #dc2626; }
+
+        .awb-group-header {
+            padding: 16px 20px;
+            background: var(--surface-subtle);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .awb-header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .awb-header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .awb-badge-lg {
+            background: #0f172a;
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: var(--radius-sm);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 700;
+            font-size: 13.5px;
+            letter-spacing: 0.4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .awb-badge-lg svg { color: #f5a642; flex-shrink: 0; }
+        .awb-route-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: #fff;
+            border: 1px solid var(--border-color);
+            padding: 5px 11px;
+            border-radius: 999px;
+        }
+        .awb-route-pill svg { color: var(--brand); }
+
+        .awb-header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .awb-total-qty {
+            background: #fff;
+            border: 1px solid var(--brand-border);
+            color: #9a510e;
+            padding: 5px 11px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .status-pill {
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .status-pill::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+        .status-Prepared { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+        .status-InTransit { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .status-Delivered { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+        .status-Cancelled { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+
+        .awb-meta-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 22px;
+            padding-top: 10px;
+            border-top: 1px dashed var(--border-color);
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .awb-meta-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .awb-meta-item svg { width: 14px; height: 14px; color: #94a3b8; flex-shrink: 0; }
+        .awb-meta-item strong { color: var(--text-main); font-weight: 600; }
+
+        /* Items Table inside AWB Card */
+        .table-wrap { overflow-x: auto; }
+        .awb-items-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        .awb-items-table thead th {
+            background: #ffffff;
+            color: var(--text-muted);
+            font-weight: 600;
+            padding: 10px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            white-space: nowrap;
+        }
+        .awb-items-table tbody td {
+            padding: 11px 14px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+            color: var(--text-secondary);
+        }
+        .awb-items-table tbody tr:last-child td { border-bottom: none; }
+        .awb-items-table tbody tr:hover { background: #fafafa; }
+        .awb-items-table tfoot td {
+            background: var(--surface-subtle);
+            font-weight: 700;
+            color: var(--text-main);
+            border-top: 1px solid var(--border-color);
+            padding: 10px 14px;
+            font-size: 12.5px;
+        }
+        .num-col { text-align: right; font-variant-numeric: tabular-nums; }
+        .cpn-code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 700;
+            font-size: 12px;
+            color: var(--text-main);
+            background: #f1f5f9;
+            padding: 2px 7px;
+            border-radius: 5px;
+            display: inline-block;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 56px 24px;
+            color: var(--text-muted);
+            background: var(--surface);
+            border-radius: var(--radius-md);
+            border: 1px dashed #cbd5e1;
+        }
+        .empty-state svg { width: 40px; height: 40px; color: #94a3b8; margin-bottom: 12px; }
+        .empty-state h3 { font-size: 15px; color: var(--text-main); margin-bottom: 4px; }
+        .empty-state p { font-size: 13px; }
+
+        /* Modals */
+        .modal {
+            display: none; position: fixed; z-index: 2200; inset: 0;
+            overflow: auto; padding: 20px; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(3px);
+        }
+        .modal.active { display: flex; align-items: flex-start; justify-content: center; }
+        .modal-content {
+            background: #fff; margin: 28px auto; padding: 26px;
+            border-top: 4px solid var(--brand); width: 100%; max-width: 860px;
+            border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+            animation: popCard 0.2s ease;
+        }
+        @keyframes popCard { from { opacity: 0; transform: scale(0.97) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        .modal-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 18px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;
+        }
+        .modal-header h3 { color: var(--text-main); font-size: 17px; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+        .close { color: #94a3b8; font-size: 24px; font-weight: 600; cursor: pointer; line-height: 1; padding: 2px 6px; border-radius: 6px; }
+        .close:hover { color: var(--text-main); background: #f1f5f9; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .grid-3 { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 14px; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { font-weight: 600; font-size: 12px; margin-bottom: 5px; display: block; color: var(--text-secondary); }
+        .form-group label .req { color: #dc2626; }
+        input, select, textarea {
+            padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: var(--radius-sm);
+            font-size: 13px; width: 100%; color: var(--text-main); background: #f8fafc; font-family: inherit;
+            transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none; border-color: var(--brand); background: #fff;
+            box-shadow: 0 0 0 3px rgba(212, 126, 39, 0.14);
+        }
+        .modal-footer {
+            display: flex; justify-content: flex-end; gap: 10px;
+            margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-color);
+        }
+
+        /* Confirm Popup & Logout Modal */
+        .confirm-modal .modal-content { max-width: 440px; text-align: center; border-top-color: #dc2626; }
+        .confirm-modal .modal-header { justify-content: center; position: relative; }
+        .confirm-modal .modal-header .close { position: absolute; right: 0; }
+        .confirm-icon {
+            width: 52px; height: 52px; margin: 0 auto 14px; border-radius: 50%;
+            background: #fef2f2; color: #dc2626; display: flex; align-items: center; justify-content: center;
+        }
+        .confirm-text { font-size: 13.5px; color: var(--text-secondary); line-height: 1.55; margin-bottom: 18px; }
+        .confirm-text strong { color: var(--text-main); }
+        .confirm-actions { display: flex; gap: 12px; justify-content: center; }
+        .confirm-actions .btn { flex: 1; padding: 11px 16px; }
+
+        .modal-overlay {
+            position: fixed; inset: 0; background-color: rgba(15, 23, 42, 0.6); backdrop-filter: blur(3px);
+            display: none; justify-content: center; align-items: center; padding: 20px; z-index: 2500;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-card {
+            background: #ffffff; width: 100%; max-width: 400px; border-radius: var(--radius-lg); padding: 26px;
+            box-shadow: var(--shadow-lg); border-top: 4px solid var(--brand); text-align: center;
+            animation: popCard 0.2s ease;
+        }
+        .modal-icon {
+            width: 52px; height: 52px; margin: 0 auto 14px; border-radius: 50%;
+            background-color: var(--brand-soft); color: var(--brand);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .modal-card h3 { font-size: 18px; font-weight: 700; color: var(--text-main); margin-bottom: 8px; }
+        .modal-card p { font-size: 13.5px; color: var(--text-muted); line-height: 1.55; margin-bottom: 22px; }
+        .modal-actions { display: flex; gap: 12px; justify-content: center; }
+        .modal-actions .btn { flex: 1; padding: 11px 16px; }
+
+        /* Item row builder */
+        .item-row-builder { display: grid; grid-template-columns: 1fr 1.2fr 92px 34px; gap: 8px; margin-bottom: 10px; align-items: start; }
+        .item-row-builder select, .item-row-builder input { padding: 8px 10px; font-size: 12.5px; }
+        .btn-remove-row {
+            background: #fef2f2; color: #dc2626; border: 1px solid #fecaca;
+            border-radius: 6px; width: 34px; height: 34px; cursor: pointer; font-weight: 700;
+            display: inline-flex; align-items: center; justify-content: center; transition: all 0.15s;
+        }
+        .btn-remove-row:hover { background: #dc2626; color: #fff; }
+        .add-item-btn {
+            background: #fffaf5; color: #9a510e; border: 1px dashed var(--brand-border);
+            padding: 9px 14px; border-radius: var(--radius-sm); font-size: 12.5px; font-weight: 600;
+            cursor: pointer; width: 100%; margin-top: 4px; transition: all 0.15s;
+        }
+        .add-item-btn:hover { background: var(--brand); color: #fff; border-style: solid; }
+        .builder-section-title {
+            font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+            color: var(--text-muted); margin: 18px 0 10px; padding-bottom: 6px; border-bottom: 1px solid #f1f5f9;
+        }
+
+        /* Searchable item picker */
+        .item-picker-wrap { position: relative; }
+        .item-picker-input { width: 100%; padding: 8px 10px; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: var(--radius-sm); background: #f8fafc; }
+        .item-picker-input:focus { outline: none; border-color: var(--brand); background: #fff; box-shadow: 0 0 0 3px rgba(212, 126, 39, 0.14); }
+        .item-picker-dropdown {
+            position: absolute; top: 100%; left: 0; right: 0; background: #fff;
+            border: 1px solid var(--border-color); border-radius: var(--radius-sm);
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14); max-height: 220px; overflow-y: auto;
+            z-index: 3000; display: none; margin-top: 3px;
+        }
+        .item-picker-dropdown.active { display: block; }
+        .item-picker-option {
+            padding: 8px 10px; font-size: 12px; cursor: pointer;
+            border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; gap: 8px; align-items: center;
+        }
+        .item-picker-option:last-child { border-bottom: none; }
+        .item-picker-option:hover { background: #fffaf5; }
+        .item-picker-option.disabled { background: #f8fafc; color: #94a3b8; cursor: not-allowed; }
+        .item-picker-option .ipo-cpn { font-weight: 700; color: var(--text-main); }
+        .item-picker-option .ipo-desc { font-size: 11px; color: var(--text-muted); }
+        .item-picker-option .ipo-tag { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: #fef2f2; color: #dc2626; }
+        .item-picker-empty { padding: 12px; font-size: 12px; color: var(--text-muted); text-align: center; }
+
+        /* Edit item rows table */
+        .edit-items-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        .edit-items-table thead th {
+            padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border-color);
+            font-size: 11px; color: var(--text-muted); background: var(--surface-subtle);
+            text-transform: uppercase; letter-spacing: 0.04em;
+        }
+        .edit-items-table tbody td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+        .edit-items-table tbody tr:last-child td { border-bottom: none; }
+        .edit-qty-input { width: 84px; padding: 6px 8px; font-size: 12.5px; text-align: right; }
+
+        /* Responsive */
+        @media (min-width: 901px) {
+            body.sidebar-collapsed .logo-box { display: none; }
+            body.sidebar-collapsed .brand-mark { display: flex; }
+            body.sidebar-collapsed .nav-text,
+            body.sidebar-collapsed .nav-soon,
+            body.sidebar-collapsed .user-meta,
+            body.sidebar-collapsed .sidebar-logout span { display: none; }
+            body.sidebar-collapsed .nav-section-label { font-size: 0; height: 1px; padding: 0; margin: 14px 10px; background: rgba(255, 255, 255, 0.12); }
+            body.sidebar-collapsed .nav-link { justify-content: center; padding: 12px 0; }
+            body.sidebar-collapsed .user-card { justify-content: center; padding: 8px 0; background: none; border-color: transparent; }
+            body.sidebar-collapsed .sidebar-logout { padding: 10px 0; }
+            body.sidebar-collapsed .sidebar-footer { padding: 14px 10px; }
+        }
+        @media (max-width: 1050px) {
+            .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 900px) {
+            .sidebar { width: 264px; transform: translateX(-100%); }
+            body.sidebar-open .sidebar { transform: translateX(0); box-shadow: 0 0 40px rgba(0, 0, 0, 0.45); }
+            body.sidebar-open .sidebar-backdrop { opacity: 1; pointer-events: auto; }
+            .main { margin-left: 0; }
+            .topbar { padding: 12px 16px; }
+            .container { padding: 18px 16px 40px; }
+            .date-chip { display: none; }
+        }
+        @media (max-width: 700px) {
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+            .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+            .search-box input, .search-box input:focus { width: 100%; }
+            .toolbar-actions { width: 100%; }
+            .search-box { flex: 1; }
+            .item-row-builder { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="logo-box">
+                <img src="versigent-logo.png" alt="Versigent Logo">
+            </div>
+            <div class="brand-mark" aria-hidden="true">V</div>
+        </div>
+
+        <nav class="sidebar-nav" id="sidebar-nav" aria-label="Main navigation"></nav>
+
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <div class="user-avatar" id="user-avatar">?</div>
+                <div class="user-meta">
+                    <span id="user-email">Loading account...</span>
+                    <span class="role-badge" id="user-role">-</span>
+                </div>
+            </div>
+            <button type="button" class="sidebar-logout" onclick="openLogoutModal()" title="Logout">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+                <span>Logout</span>
+            </button>
+        </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="main">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Toggle sidebar" title="Toggle sidebar">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+                <div class="topbar-title">
+                    <h1>Shipping Management</h1>
+                    <p>Air Waybill (AWB) Tracking & Logistics</p>
+                </div>
+            </div>
+            <div class="date-chip">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                <span id="today-label"></span>
+            </div>
+        </header>
+
+        <div class="container">
+            <!-- KPI Summary Strip -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Total AWB</div>
+                        <div class="kpi-value" id="kpi-total">0</div>
+                        <div class="kpi-sub" id="kpi-total-pcs">0 total pcs</div>
+                    </div>
+                    <div class="kpi-icon total">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Prepared</div>
+                        <div class="kpi-value" id="kpi-prepared">0</div>
+                        <div class="kpi-sub">Ready for dispatch</div>
+                    </div>
+                    <div class="kpi-icon prepared">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">In Transit</div>
+                        <div class="kpi-value" id="kpi-transit">0</div>
+                        <div class="kpi-sub">On the way</div>
+                    </div>
+                    <div class="kpi-icon transit">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div>
+                        <div class="kpi-label">Delivered</div>
+                        <div class="kpi-value" id="kpi-delivered">0</div>
+                        <div class="kpi-sub">Completed shipments</div>
+                    </div>
+                    <div class="kpi-icon delivered">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls Panel -->
+            <div class="controls-panel">
+                <div class="page-toolbar">
+                    <div class="section-heading">
+                        <h2>AWB Shipments</h2>
+                        <span>Grouped by Air Waybill number with line-item quantities</span>
+                    </div>
+                    <div class="toolbar-actions">
+                        <div class="search-box">
+                            <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                            <input type="text" id="search-input" placeholder="Search AWB, CPN, project, carrier..." oninput="renderShipments()">
+                        </div>
+                        <button class="btn btn-primary" onclick="openAddShipmentModal()">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                            Add AWB
+                        </button>
+                    </div>
+                </div>
+
+                <div class="filter-bar" id="status-filter-bar">
+                    <span class="filter-label">Status:</span>
+                    <button class="filter-chip active" data-status="ALL" onclick="setStatusFilter('ALL', this)">All <span class="count" id="count-ALL">0</span></button>
+                    <button class="filter-chip" data-status="Prepared" onclick="setStatusFilter('Prepared', this)">Prepared <span class="count" id="count-Prepared">0</span></button>
+                    <button class="filter-chip" data-status="In Transit" onclick="setStatusFilter('In Transit', this)">In Transit <span class="count" id="count-In Transit">0</span></button>
+                    <button class="filter-chip" data-status="Delivered" onclick="setStatusFilter('Delivered', this)">Delivered <span class="count" id="count-Delivered">0</span></button>
+                </div>
+            </div>
+
+            <div class="awb-group-list" id="awb-group-list">
+                <div class="empty-state">
+                    <h3>Loading shipments...</h3>
+                    <p>Fetching latest AWB records from database.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ADD AWB -->
+    <div id="addShipmentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add New AWB / Shipment</h3>
+                <span class="close" onclick="closeAddShipmentModal()">&times;</span>
+            </div>
+
+            <div class="builder-section-title">AWB & Shipment Details</div>
+            <div class="grid-3">
+                <div class="form-group">
+                    <label>No. AWB / Tracking <span class="req">*</span></label>
+                    <input type="text" id="add-awb" placeholder="e.g. 26127097">
+                </div>
+                <div class="form-group">
+                    <label>Shipment Date <span class="req">*</span></label>
+                    <input type="date" id="add-tanggal">
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="add-status">
+                        <option value="Prepared">Prepared</option>
+                        <option value="In Transit">In Transit</option>
+                        <option value="Delivered">Delivered</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="builder-section-title">Logistics & Carrier Info</div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Shipped From</label>
+                    <input type="text" id="add-shipped-from" placeholder="e.g. KIW">
+                </div>
+                <div class="form-group">
+                    <label>Shipped To</label>
+                    <input type="text" id="add-shipped-to" placeholder="e.g. VINFAST">
+                </div>
+            </div>
+            <div class="grid-3">
+                <div class="form-group">
+                    <label>Carrier</label>
+                    <input type="text" id="add-carrier" placeholder="e.g. Maersk, DHL">
+                </div>
+                <div class="form-group">
+                    <label>Shipper</label>
+                    <input type="text" id="add-shipper" placeholder="e.g. PT Versigent">
+                </div>
+                <div class="form-group">
+                    <label>Payment</label>
+                    <input type="text" id="add-payment" placeholder="e.g. Prepaid, Collect">
+                </div>
+            </div>
+
+            <div class="builder-section-title">Items in this AWB</div>
+            <div id="item-rows-container"></div>
+            <button type="button" class="add-item-btn" onclick="addItemRow()">+ Add Item Row</button>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeAddShipmentModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveNewShipment()">Save AWB</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDIT AWB -->
+    <div id="editShipmentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Edit AWB / Shipment</h3>
+                <span class="close" onclick="closeEditShipmentModal()">&times;</span>
+            </div>
+            <input type="hidden" id="edit-old-awb">
+            <input type="hidden" id="edit-old-date">
+
+            <div class="builder-section-title">AWB & Shipment Details</div>
+            <div class="grid-3">
+                <div class="form-group">
+                    <label>No. AWB / Tracking <span class="req">*</span></label>
+                    <input type="text" id="edit-awb">
+                </div>
+                <div class="form-group">
+                    <label>Shipment Date <span class="req">*</span></label>
+                    <input type="date" id="edit-tanggal">
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="edit-status">
+                        <option value="Prepared">Prepared</option>
+                        <option value="In Transit">In Transit</option>
+                        <option value="Delivered">Delivered</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="builder-section-title">Logistics & Carrier Info</div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Shipped From</label>
+                    <input type="text" id="edit-shipped-from">
+                </div>
+                <div class="form-group">
+                    <label>Shipped To</label>
+                    <input type="text" id="edit-shipped-to">
+                </div>
+            </div>
+            <div class="grid-3">
+                <div class="form-group">
+                    <label>Carrier</label>
+                    <input type="text" id="edit-carrier">
+                </div>
+                <div class="form-group">
+                    <label>Shipper</label>
+                    <input type="text" id="edit-shipper">
+                </div>
+                <div class="form-group">
+                    <label>Payment</label>
+                    <input type="text" id="edit-payment" placeholder="e.g. Prepaid, Collect">
+                </div>
+            </div>
+
+            <div class="builder-section-title">Items in this AWB — Edit Qty or Remove</div>
+            <div style="overflow-x:auto; border:1px solid var(--border-color); border-radius:var(--radius-sm);">
+                <table class="edit-items-table">
+                    <thead>
+                        <tr>
+                            <th>Project</th>
+                            <th>CPN</th>
+                            <th>Description</th>
+                            <th style="text-align:right;">Qty</th>
+                            <th style="text-align:center;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="edit-items-tbody"></tbody>
+                </table>
+            </div>
+
+            <div class="builder-section-title">Add New Items to this AWB</div>
+            <div id="edit-new-item-rows"></div>
+            <button type="button" class="add-item-btn" onclick="addEditItemRow()">+ Add New Item Row</button>
+
+            <div class="modal-footer">
+                <button class="btn btn-danger" onclick="openDeleteAWBConfirm()" style="margin-right:auto;">Delete AWB</button>
+                <button class="btn btn-secondary" onclick="closeEditShipmentModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveEditShipment()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIRM DELETE AWB POPUP -->
+    <div id="deleteAWBModal" class="modal confirm-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Confirm Delete AWB</h3>
+                <span class="close" onclick="closeDeleteAWBConfirm()">&times;</span>
+            </div>
+            <div class="confirm-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            </div>
+            <p class="confirm-text">
+                Are you sure you want to delete AWB <strong id="delete-awb-label">-</strong> and all items inside it? This action cannot be undone.
+            </p>
+            <div class="confirm-actions">
+                <button class="btn btn-secondary" onclick="closeDeleteAWBConfirm()">Cancel</button>
+                <button class="btn btn-confirm-danger" onclick="confirmDeleteAWB()">Yes, Delete AWB</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIRM DELETE SINGLE ITEM POPUP -->
+    <div id="deleteItemModal" class="modal confirm-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Confirm Remove Item</h3>
+                <span class="close" onclick="closeDeleteItemConfirm()">&times;</span>
+            </div>
+            <div class="confirm-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+            </div>
+            <p class="confirm-text">
+                Are you sure you want to remove <strong id="delete-item-label">-</strong> from this AWB?
+            </p>
+            <div class="confirm-actions">
+                <button class="btn btn-secondary" onclick="closeDeleteItemConfirm()">Cancel</button>
+                <button class="btn btn-confirm-danger" onclick="confirmDeleteItem()">Yes, Remove</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT QTY POPUP -->
+    <div id="editQtyModal" class="modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3>Edit Quantity</h3>
+                <span class="close" onclick="closeEditQty()">&times;</span>
+            </div>
+            <input type="hidden" id="edit-qty-shipment-id">
+            <div style="background:#fffaf5; border:1px solid var(--brand-border); color:#9a510e; border-radius:var(--radius-sm); padding:10px 12px; font-size:12.5px; font-weight:600; margin-bottom:14px;" id="edit-qty-label">Item: -</div>
+            <div class="form-group">
+                <label>Shipped Quantity (pcs)</label>
+                <input type="number" id="edit-qty-input" min="1" placeholder="0">
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeEditQty()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveEditQty()">Save Qty</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGOUT CONFIRMATION MODAL -->
+    <div id="logout-modal" class="modal-overlay" onclick="handleBackdropClick(event)">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="logout-modal-title">
+            <div class="modal-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+            </div>
+            <h3 id="logout-modal-title">Confirm Logout</h3>
+            <p>Are you sure you want to sign out of your current session and return to the login page?</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeLogoutModal()">Cancel</button>
+                <button type="button" id="confirm-logout-btn" class="btn btn-confirm-danger" onclick="confirmLogout()">Yes, Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://zecgtxqkkecnunjgiwxe.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InplY2d0eHFra2VjbnVuamdpd3hlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MTM0NjAsImV4cCI6MjExMTk4OTQ2MH0.8OpT0x7YEJt8Qp5lqPmcW5w2a55ZV2WIgM_5EVMbo_M';
+        const { createClient } = supabase;
+        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let allShipments = [];
+        let allProjects = [];
+        let allItems = [];
+        let groupedAWB = [];
+        let currentStatusFilter = 'ALL';
+        let currentUserEmail = '';
+        let currentUserRole = '';
+        let currentEditGroup = null;
+        let currentDeleteAWBAwb = null;
+        let currentDeleteAWBDate = null;
+        let currentDeleteItemShipmentId = null;
+
+        const META_ICONS = {
+            calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>',
+            carrier: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17h18M5 17l2-8h10l2 8M9 9V5h6v4"></path></svg>',
+            shipper: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>',
+            payment: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>',
+            pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>'
+        };
+
+        function escapeHtml(text) {
+            if (!text && text !== 0) return '';
+            return String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.add('show');
+            clearTimeout(window.__tt);
+            window.__tt = setTimeout(() => t.classList.remove('show'), 2600);
+        }
+        function formatTanggal(tgl) {
+            if (!tgl) return '-';
+            const parts = String(tgl).split('-');
+            if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
+            const d = new Date(tgl);
+            if (isNaN(d)) return tgl;
+            return `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+        }
+
+        async function checkUser() {
+            const { data: { user } } = await supabaseClient.auth.getUser();
+            if (!user) { window.location.href = 'index.html'; return; }
+            currentUserEmail = user.email || '';
+            document.getElementById('user-email').innerText = currentUserEmail;
+            document.getElementById('user-avatar').innerText = (currentUserEmail || '?').charAt(0).toUpperCase();
+            const { data: profile } = await supabaseClient.from('profiles').select('role').eq('id', user.id).single();
+            currentUserRole = profile ? profile.role : 'teknisi';
+            document.getElementById('user-role').innerText = currentUserRole;
+            await loadAllData();
+        }
+
+        async function loadAllData() {
+            const [{ data: mp }, { data: it }, { data: sh }] = await Promise.all([
+                supabaseClient.from('master_projects').select('*').order('created_at', { ascending: false }),
+                supabaseClient.from('projects').select('id, project_id, cpn, apn, desc_part, po_qty, ready_to_ship'),
+                supabaseClient.from('shipments').select('*').order('tanggal_kirim', { ascending: false })
+            ]);
+            allProjects = mp || [];
+            allItems = it || [];
+            allShipments = sh || [];
+            buildGroupedAWB();
+            renderStatusCounts();
+            renderShipments();
+        }
+
+        function buildGroupedAWB() {
+            const map = new Map();
+            allShipments.forEach(s => {
+                const key = (s.awb || '').trim() || `NO-AWB-${s.id}`;
+                if (!map.has(key)) {
+                    map.set(key, {
+                        awb: s.awb || '',
+                        tanggal_kirim: s.tanggal_kirim || '',
+                        carrier: s.carrier || '',
+                        shipped_from: s.shipped_from || '',
+                        shipped_to: s.shipped_to || '',
+                        shipper: s.shipper || '',
+                        payment: s.payment || '',
+                        status: s.status || 'Prepared',
+                        shipment_ids: [],
+                        items: []
+                    });
+                }
+                const group = map.get(key);
+                if (!group.carrier && s.carrier) group.carrier = s.carrier;
+                if (!group.shipped_from && s.shipped_from) group.shipped_from = s.shipped_from;
+                if (!group.shipped_to && s.shipped_to) group.shipped_to = s.shipped_to;
+                if (!group.shipper && s.shipper) group.shipper = s.shipper;
+                if (!group.payment && s.payment) group.payment = s.payment;
+                if (s.status && s.status !== 'Prepared' && group.status === 'Prepared') group.status = s.status;
+                group.shipment_ids.push(s.id);
+
+                const item = allItems.find(i => String(i.id) === String(s.project_id));
+                const proj = item ? allProjects.find(p => String(p.id) === String(item.project_id)) : null;
+                group.items.push({
+                    shipment_id: s.id,
+                    qty: s.qty || 0,
+                    item_id: item?.id,
+                    project_id: item?.project_id,
+                    project_name: proj?.nama_project || '-',
+                    cpn: item?.cpn || '-',
+                    desc_part: item?.desc_part || '-',
+                    po_qty: item?.po_qty || 0,
+                    tanggal_kirim: s.tanggal_kirim
+                });
+            });
+            groupedAWB = Array.from(map.values());
+            groupedAWB.sort((a, b) => String(b.tanggal_kirim).localeCompare(String(a.tanggal_kirim)));
+        }
+
+        function renderStatusCounts() {
+            const counts = { 'ALL': groupedAWB.length, 'Prepared': 0, 'In Transit': 0, 'Delivered': 0 };
+            let totalPcs = 0;
+            groupedAWB.forEach(g => {
+                const st = g.status || 'Prepared';
+                if (counts[st] !== undefined) counts[st]++;
+                g.items.forEach(it => totalPcs += (it.qty || 0));
+            });
+            Object.keys(counts).forEach(k => {
+                const el = document.getElementById('count-' + k);
+                if (el) el.innerText = counts[k];
+            });
+            document.getElementById('kpi-total').innerText = counts['ALL'].toLocaleString('en-US');
+            document.getElementById('kpi-total-pcs').innerText = `${totalPcs.toLocaleString('en-US')} total pcs shipped`;
+            document.getElementById('kpi-prepared').innerText = counts['Prepared'].toLocaleString('en-US');
+            document.getElementById('kpi-transit').innerText = counts['In Transit'].toLocaleString('en-US');
+            document.getElementById('kpi-delivered').innerText = counts['Delivered'].toLocaleString('en-US');
+        }
+
+        function setStatusFilter(status, btnEl) {
+            currentStatusFilter = status;
+            document.querySelectorAll('#status-filter-bar .filter-chip').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            renderShipments();
+        }
+
+        function renderShipments() {
+            const container = document.getElementById('awb-group-list');
+            const q = (document.getElementById('search-input').value || '').toLowerCase().trim();
+
+            let filtered = groupedAWB.filter(g => {
+                if (currentStatusFilter !== 'ALL' && (g.status || 'Prepared') !== currentStatusFilter) return false;
+                if (!q) return true;
+                const hay = [
+                    g.awb, g.carrier,
+                    g.shipped_from, g.shipped_to, g.shipper, g.payment,
+                    ...g.items.map(it => `${it.cpn} ${it.desc_part} ${it.project_name}`)
+                ].filter(Boolean).join(' ').toLowerCase();
+                return hay.includes(q);
+            });
+
+            if (!filtered.length) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+                        <h3>No matching shipments found</h3>
+                        <p>Try adjusting your search or filter, or click "Add AWB" to create a new shipment.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map((g) => {
+                const totalQty = g.items.reduce((sum, it) => sum + (it.qty || 0), 0);
+                const statusSafe = (g.status || 'Prepared').replace(/\s+/g, '');
+                const awbDisplay = g.awb || '(No AWB)';
+
+                const routeHtml = (g.shipped_from || g.shipped_to)
+                    ? `<span class="awb-route-pill">${META_ICONS.pin} ${escapeHtml(g.shipped_from || '—')} &rarr; ${escapeHtml(g.shipped_to || '—')}</span>`
+                    : '';
+
+                const metaParts = [];
+                if (g.tanggal_kirim) metaParts.push(`<span class="awb-meta-item">${META_ICONS.calendar} Date: <strong>${formatTanggal(g.tanggal_kirim)}</strong></span>`);
+                if (g.carrier)       metaParts.push(`<span class="awb-meta-item">${META_ICONS.carrier} Carrier: <strong>${escapeHtml(g.carrier)}</strong></span>`);
+                if (g.shipper)       metaParts.push(`<span class="awb-meta-item">${META_ICONS.shipper} Shipper: <strong>${escapeHtml(g.shipper)}</strong></span>`);
+                if (g.payment)       metaParts.push(`<span class="awb-meta-item">${META_ICONS.payment} Payment: <strong>${escapeHtml(g.payment)}</strong></span>`);
+
+                const itemRows = g.items.map(it => `
+                    <tr>
+                        <td><strong style="color:var(--text-main);">${escapeHtml(it.project_name)}</strong></td>
+                        <td><span class="cpn-code">${escapeHtml(it.cpn)}</span></td>
+                        <td style="white-space:normal; max-width:300px;">${escapeHtml(it.desc_part)}</td>
+                        <td class="num-col" style="font-weight:700; color:var(--text-main);">${(it.qty || 0).toLocaleString('en-US')}</td>
+                        <td class="num-col" style="color:var(--text-muted);">${(it.po_qty || 0).toLocaleString('en-US')}</td>
+                        <td style="text-align:center;">
+                            <button class="btn btn-outline btn-sm" onclick="openEditQty(${it.shipment_id})">Edit Qty</button>
+                        </td>
+                    </tr>
+                `).join('');
+
+                return `
+                    <div class="awb-group-card card-${statusSafe}">
+                        <div class="awb-group-header">
+                            <div class="awb-header-top">
+                                <div class="awb-header-left">
+                                    <span class="awb-badge-lg">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
+                                        ${escapeHtml(awbDisplay)}
+                                    </span>
+                                    ${routeHtml}
+                                </div>
+                                <div class="awb-header-right">
+                                    <span class="awb-total-qty">${totalQty.toLocaleString('en-US')} pcs</span>
+                                    <span class="status-pill status-${statusSafe}">${escapeHtml(g.status || 'Prepared')}</span>
+                                    <button class="btn btn-warning btn-sm" onclick="openEditShipmentModal('${escapeHtml(g.awb)}','${escapeHtml(g.tanggal_kirim)}')">Edit AWB</button>
+                                </div>
+                            </div>
+                            ${metaParts.length ? `<div class="awb-meta-grid">${metaParts.join('')}</div>` : ''}
+                        </div>
+                        <div class="table-wrap">
+                            <table class="awb-items-table">
+                                <thead>
+                                    <tr>
+                                        <th>Project</th>
+                                        <th>CPN</th>
+                                        <th>Description</th>
+                                        <th style="text-align:right;">Shipped Qty</th>
+                                        <th style="text-align:right;">PO Qty</th>
+                                        <th style="text-align:center; width:110px;">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${itemRows}</tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="3" style="text-align:right; color:var(--text-muted); font-size:11.5px; text-transform:uppercase; letter-spacing:0.04em;">Total Shipped (${g.items.length} item${g.items.length > 1 ? 's' : ''})</td>
+                                        <td class="num-col" style="color:var(--brand-dark);">${totalQty.toLocaleString('en-US')} pcs</td>
+                                        <td colspan="2"></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /* ===================================================================== */
+        /* ADD AWB                                                               */
+        /* ===================================================================== */
+        function openAddShipmentModal() {
+            document.getElementById('add-awb').value = '';
+            document.getElementById('add-tanggal').value = new Date().toISOString().split('T')[0];
+            document.getElementById('add-status').value = 'Prepared';
+            document.getElementById('add-shipped-from').value = '';
+            document.getElementById('add-shipped-to').value = '';
+            document.getElementById('add-carrier').value = '';
+            document.getElementById('add-shipper').value = '';
+            document.getElementById('add-payment').value = '';
+            document.getElementById('item-rows-container').innerHTML = '';
+            addItemRow();
+            document.getElementById('addShipmentModal').classList.add('active');
+        }
+        function closeAddShipmentModal() { document.getElementById('addShipmentModal').classList.remove('active'); }
+
+        function addItemRow() {
+            const container = document.getElementById('item-rows-container');
+            const row = document.createElement('div');
+            row.className = 'item-row-builder';
+            row.innerHTML = `
+                <select class="builder-project-select" onchange="onProjectChange(this)">
+                    <option value="">-- Select Project --</option>
+                    ${allProjects.map(p => `<option value="${p.id}">${escapeHtml(p.nama_project)}</option>`).join('')}
+                </select>
+                <div class="item-picker-wrap">
+                    <input type="text" class="item-picker-input" placeholder="Select project first..." autocomplete="off" disabled
+                        onfocus="openItemPicker(this)" oninput="filterItemPicker(this)">
+                    <div class="item-picker-dropdown"></div>
+                    <input type="hidden" class="builder-item-id">
+                </div>
+                <input type="number" class="builder-qty-input" min="1" placeholder="Qty">
+                <button type="button" class="btn-remove-row" onclick="this.parentElement.remove()" title="Remove row">&times;</button>
+            `;
+            container.appendChild(row);
+        }
+
+        function onProjectChange(selectEl) {
+            const row = selectEl.parentElement;
+            const projectId = selectEl.value;
+            const pickerInput = row.querySelector('.item-picker-input');
+            const pickerDrop = row.querySelector('.item-picker-dropdown');
+            const hiddenId = row.querySelector('.builder-item-id');
+
+            pickerInput.value = '';
+            hiddenId.value = '';
+            pickerInput.disabled = !projectId;
+            pickerInput.placeholder = projectId ? 'Search CPN / description...' : 'Select project first...';
+            pickerDrop.classList.remove('active');
+            pickerDrop.innerHTML = '';
+            pickerInput.dataset.projectId = projectId || '';
+        }
+
+        function getUsedItemIdsInForm(containerId) {
+            const used = new Set();
+            document.querySelectorAll(`#${containerId} .builder-item-id`).forEach(inp => {
+                if (inp.value) used.add(String(inp.value));
+            });
+            return used;
+        }
+
+        function openItemPicker(inputEl) {
+            const row = inputEl.parentElement.parentElement;
+            const projectId = inputEl.dataset.projectId || '';
+            if (!projectId) { showToast('Select a project first.'); return; }
+            renderItemPickerOptions(row, inputEl.closest('.item-row-builder').parentElement.id);
+        }
+
+        function filterItemPicker(inputEl) {
+            const row = inputEl.parentElement.parentElement;
+            const containerId = row.parentElement.id;
+            renderItemPickerOptions(row, containerId);
+        }
+
+        function renderItemPickerOptions(row, containerId) {
+            const projectId = row.querySelector('.builder-project-select').value;
+            const pickerInput = row.querySelector('.item-picker-input');
+            const pickerDrop = row.querySelector('.item-picker-dropdown');
+            const q = (pickerInput.value || '').toLowerCase().trim();
+            const usedIds = getUsedItemIdsInForm(containerId);
+
+            const items = allItems.filter(it => String(it.project_id) === String(projectId));
+            const filtered = items.filter(it => {
+                if (!q) return true;
+                return (it.cpn || '').toLowerCase().includes(q) || (it.desc_part || '').toLowerCase().includes(q);
+            });
+
+            if (!filtered.length) {
+                pickerDrop.innerHTML = `<div class="item-picker-empty">No items match "${escapeHtml(q)}"</div>`;
+                pickerDrop.classList.add('active');
+                return;
+            }
+
+            pickerDrop.innerHTML = filtered.map(it => {
+                const isUsed = usedIds.has(String(it.id));
+                return `
+                    <div class="item-picker-option ${isUsed ? 'disabled' : ''}"
+                         ${isUsed ? '' : `onclick="selectItemFromPicker(this, '${it.id}', '${escapeHtml(it.cpn)}')"`}>
+                        <div>
+                            <div class="ipo-cpn">${escapeHtml(it.cpn)}</div>
+                            <div class="ipo-desc">${escapeHtml(it.desc_part || '-')}</div>
+                        </div>
+                        ${isUsed ? '<span class="ipo-tag">Already in AWB</span>' : ''}
+                    </div>
+                `;
+            }).join('');
+            pickerDrop.classList.add('active');
+        }
+
+        function selectItemFromPicker(optionEl, itemId, cpn) {
+            const row = optionEl.closest('.item-row-builder');
+            row.querySelector('.builder-item-id').value = itemId;
+            row.querySelector('.item-picker-input').value = cpn;
+            row.querySelector('.item-picker-dropdown').classList.remove('active');
+        }
+
+        document.addEventListener('click', e => {
+            if (!e.target.closest('.item-picker-wrap')) {
+                document.querySelectorAll('.item-picker-dropdown').forEach(dd => dd.classList.remove('active'));
+            }
+        });
+
+        async function saveNewShipment() {
+            const awb = document.getElementById('add-awb').value.trim();
+            const tanggal = document.getElementById('add-tanggal').value;
+            const status = document.getElementById('add-status').value || 'Prepared';
+            const shipped_from = document.getElementById('add-shipped-from').value.trim() || null;
+            const shipped_to = document.getElementById('add-shipped-to').value.trim() || null;
+            const carrier = document.getElementById('add-carrier').value.trim() || null;
+            const shipper = document.getElementById('add-shipper').value.trim() || null;
+            const payment = document.getElementById('add-payment').value.trim() || null;
+
+            if (!awb) { alert('AWB No. is required.'); return; }
+            if (!tanggal) { alert('Shipment Date is required.'); return; }
+
+            const rows = document.querySelectorAll('#item-rows-container .item-row-builder');
+            const itemPayloads = [];
+            const seenIds = new Set();
+            for (const row of rows) {
+                const itemId = row.querySelector('.builder-item-id').value;
+                const qty = parseInt(row.querySelector('.builder-qty-input').value, 10);
+                if (!itemId) continue;
+                if (!qty || qty <= 0) { alert('Please enter a valid quantity for every selected item.'); return; }
+                if (seenIds.has(String(itemId))) { alert('Duplicate item in same AWB is not allowed.'); return; }
+                seenIds.add(String(itemId));
+                itemPayloads.push({ item_id: itemId, qty });
+            }
+            if (!itemPayloads.length) { alert('At least 1 item must be selected with a valid quantity.'); return; }
+
+            const inserts = itemPayloads.map(ip => ({
+                project_id: ip.item_id,
+                tanggal_kirim: tanggal,
+                qty: ip.qty,
+                awb: awb,
+                status: status,
+                shipped_from: shipped_from,
+                shipped_to: shipped_to,
+                carrier: carrier,
+                shipper: shipper,
+                payment: payment
+            }));
+
+            const { error } = await supabaseClient.from('shipments').insert(inserts);
+            if (error) { alert('Failed to save AWB: ' + error.message); return; }
+
+            closeAddShipmentModal();
+            showToast(`AWB ${awb} saved with ${inserts.length} item(s).`);
+            await loadAllData();
+        }
+
+        /* ===================================================================== */
+        /* EDIT AWB                                                              */
+        /* ===================================================================== */
+        function openEditShipmentModal(awbKey, tanggalKey) {
+            const group = groupedAWB.find(g => (g.awb || '') === (awbKey || '') && String(g.tanggal_kirim) === String(tanggalKey));
+            if (!group) return;
+            currentEditGroup = group;
+
+            document.getElementById('edit-old-awb').value = awbKey;
+            document.getElementById('edit-old-date').value = tanggalKey;
+            document.getElementById('edit-awb').value = group.awb || '';
+            document.getElementById('edit-tanggal').value = group.tanggal_kirim || '';
+            document.getElementById('edit-status').value = group.status || 'Prepared';
+            document.getElementById('edit-shipped-from').value = group.shipped_from || '';
+            document.getElementById('edit-shipped-to').value = group.shipped_to || '';
+            document.getElementById('edit-carrier').value = group.carrier || '';
+            document.getElementById('edit-shipper').value = group.shipper || '';
+            document.getElementById('edit-payment').value = group.payment || '';
+
+            renderEditItemsTable();
+            document.getElementById('edit-new-item-rows').innerHTML = '';
+            document.getElementById('editShipmentModal').classList.add('active');
+        }
+
+        function closeEditShipmentModal() {
+            document.getElementById('editShipmentModal').classList.remove('active');
+            currentEditGroup = null;
+        }
+
+        function renderEditItemsTable() {
+            const tbody = document.getElementById('edit-items-tbody');
+            if (!currentEditGroup || !currentEditGroup.items.length) {
+                tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:16px;">No items.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = currentEditGroup.items.map(it => `
+                <tr data-shipment-id="${it.shipment_id}">
+                    <td>${escapeHtml(it.project_name)}</td>
+                    <td><span class="cpn-code">${escapeHtml(it.cpn)}</span></td>
+                    <td style="white-space:normal; max-width:220px;">${escapeHtml(it.desc_part)}</td>
+                    <td style="text-align:right;">
+                        <input type="number" class="edit-qty-input" min="1" value="${it.qty}" data-orig="${it.qty}" onchange="markQtyChanged(this)">
+                    </td>
+                    <td style="text-align:center;">
+                        <button class="btn btn-danger btn-sm" onclick="openDeleteItemConfirm(${it.shipment_id})">Remove</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function markQtyChanged(inputEl) {
+            const row = inputEl.closest('tr');
+            if (parseInt(inputEl.value, 10) !== parseInt(inputEl.dataset.orig, 10)) {
+                row.style.background = 'rgba(212,126,39,.08)';
+            } else {
+                row.style.background = '';
+            }
+        }
+
+        function addEditItemRow() {
+            const container = document.getElementById('edit-new-item-rows');
+            const row = document.createElement('div');
+            row.className = 'item-row-builder';
+            row.innerHTML = `
+                <select class="builder-project-select" onchange="onProjectChange(this)">
+                    <option value="">-- Select Project --</option>
+                    ${allProjects.map(p => `<option value="${p.id}">${escapeHtml(p.nama_project)}</option>`).join('')}
+                </select>
+                <div class="item-picker-wrap">
+                    <input type="text" class="item-picker-input" placeholder="Select project first..." autocomplete="off" disabled
+                        onfocus="openItemPicker(this)" oninput="filterItemPicker(this)">
+                    <div class="item-picker-dropdown"></div>
+                    <input type="hidden" class="builder-item-id">
+                </div>
+                <input type="number" class="builder-qty-input" min="1" placeholder="Qty">
+                <button type="button" class="btn-remove-row" onclick="this.parentElement.remove()" title="Remove row">&times;</button>
+            `;
+            container.appendChild(row);
+        }
+
+        async function saveEditShipment() {
+            if (!currentEditGroup) return;
+            const newAwb = document.getElementById('edit-awb').value.trim();
+            const newDate = document.getElementById('edit-tanggal').value;
+            const status = document.getElementById('edit-status').value || 'Prepared';
+            const shipped_from = document.getElementById('edit-shipped-from').value.trim() || null;
+            const shipped_to = document.getElementById('edit-shipped-to').value.trim() || null;
+            const carrier = document.getElementById('edit-carrier').value.trim() || null;
+            const shipper = document.getElementById('edit-shipper').value.trim() || null;
+            const payment = document.getElementById('edit-payment').value.trim() || null;
+
+            if (!newAwb) { alert('AWB No. is required.'); return; }
+            if (!newDate) { alert('Shipment Date is required.'); return; }
+
+            const updates = currentEditGroup.shipment_ids.map(id => {
+                return supabaseClient.from('shipments').update({
+                    awb: newAwb,
+                    tanggal_kirim: newDate,
+                    status: status,
+                    shipped_from: shipped_from,
+                    shipped_to: shipped_to,
+                    carrier: carrier,
+                    shipper: shipper,
+                    payment: payment
+                }).eq('id', id);
+            });
+
+            const qtyInputs = document.querySelectorAll('#edit-items-tbody .edit-qty-input');
+            qtyInputs.forEach(inp => {
+                const newQty = parseInt(inp.value, 10);
+                const origQty = parseInt(inp.dataset.orig, 10);
+                if (newQty && newQty > 0 && newQty !== origQty) {
+                    const row = inp.closest('tr');
+                    const sid = row.dataset.shipmentId;
+                    updates.push(supabaseClient.from('shipments').update({ qty: newQty }).eq('id', sid));
+                }
+            });
+
+            const newRows = document.querySelectorAll('#edit-new-item-rows .item-row-builder');
+            const newInserts = [];
+            const seenIds = new Set();
+            for (const row of newRows) {
+                const itemId = row.querySelector('.builder-item-id').value;
+                const qty = parseInt(row.querySelector('.builder-qty-input').value, 10);
+                if (!itemId) continue;
+                if (!qty || qty <= 0) { alert('Please enter a valid quantity for every new item.'); return; }
+                if (seenIds.has(String(itemId))) { alert('Duplicate new item in same AWB is not allowed.'); return; }
+                seenIds.add(String(itemId));
+                newInserts.push({
+                    project_id: itemId,
+                    tanggal_kirim: newDate,
+                    qty: qty,
+                    awb: newAwb,
+                    status: status,
+                    shipped_from: shipped_from,
+                    shipped_to: shipped_to,
+                    carrier: carrier,
+                    shipper: shipper,
+                    payment: payment
+                });
+            }
+
+            const results = await Promise.all(updates);
+            for (const r of results) {
+                if (r.error) { alert('Failed to update: ' + r.error.message); return; }
+            }
+            if (newInserts.length) {
+                const { error } = await supabaseClient.from('shipments').insert(newInserts);
+                if (error) { alert('Failed to add new items: ' + error.message); return; }
+            }
+
+            closeEditShipmentModal();
+            showToast('AWB updated successfully.');
+            await loadAllData();
+        }
+
+        /* ===================================================================== */
+        /* DELETE AWB & ITEM                                                     */
+        /* ===================================================================== */
+        function openDeleteAWBConfirm() {
+            if (!currentEditGroup) return;
+            currentDeleteAWBAwb = currentEditGroup.awb;
+            currentDeleteAWBDate = currentEditGroup.tanggal_kirim;
+            document.getElementById('delete-awb-label').innerText = currentEditGroup.awb || '(No AWB)';
+            document.getElementById('deleteAWBModal').classList.add('active');
+        }
+        function closeDeleteAWBConfirm() {
+            document.getElementById('deleteAWBModal').classList.remove('active');
+            currentDeleteAWBAwb = null;
+            currentDeleteAWBDate = null;
+        }
+        async function confirmDeleteAWB() {
+            if (!currentEditGroup) return;
+            const ids = currentEditGroup.shipment_ids;
+            const { error } = await supabaseClient.from('shipments').delete().in('id', ids);
+            if (error) { alert('Failed to delete AWB: ' + error.message); return; }
+            closeDeleteAWBConfirm();
+            closeEditShipmentModal();
+            showToast('AWB deleted.');
+            await loadAllData();
+        }
+
+        function openDeleteItemConfirm(shipmentId) {
+            currentDeleteItemShipmentId = shipmentId;
+            const it = currentEditGroup?.items.find(x => x.shipment_id === shipmentId);
+            document.getElementById('delete-item-label').innerText = it ? `${it.cpn} — ${it.project_name}` : 'this item';
+            document.getElementById('deleteItemModal').classList.add('active');
+        }
+        function closeDeleteItemConfirm() {
+            document.getElementById('deleteItemModal').classList.remove('active');
+            currentDeleteItemShipmentId = null;
+        }
+        async function confirmDeleteItem() {
+            if (!currentDeleteItemShipmentId) return;
+            const { error } = await supabaseClient.from('shipments').delete().eq('id', currentDeleteItemShipmentId);
+            if (error) { alert('Failed to remove item: ' + error.message); return; }
+            closeDeleteItemConfirm();
+            if (currentEditGroup) {
+                currentEditGroup.shipment_ids = currentEditGroup.shipment_ids.filter(id => id !== currentDeleteItemShipmentId);
+                currentEditGroup.items = currentEditGroup.items.filter(it => it.shipment_id !== currentDeleteItemShipmentId);
+                if (!currentEditGroup.items.length) {
+                    closeEditShipmentModal();
+                    showToast('Last item removed. AWB closed.');
+                    await loadAllData();
+                    return;
+                }
+                renderEditItemsTable();
+            }
+            showToast('Item removed from AWB.');
+            await loadAllData();
+            if (currentEditGroup) {
+                const refreshed = groupedAWB.find(g => g.awb === currentEditGroup.awb && String(g.tanggal_kirim) === String(currentEditGroup.tanggal_kirim));
+                if (refreshed) {
+                    currentEditGroup = refreshed;
+                    renderEditItemsTable();
+                }
+            }
+        }
+
+        /* ===================================================================== */
+        /* EDIT QTY                                                              */
+        /* ===================================================================== */
+        function openEditQty(shipmentId) {
+            let found = null;
+            for (const g of groupedAWB) {
+                const it = g.items.find(x => x.shipment_id === shipmentId);
+                if (it) { found = it; break; }
+            }
+            if (!found) return;
+            document.getElementById('edit-qty-shipment-id').value = shipmentId;
+            document.getElementById('edit-qty-label').innerText = `Item: ${found.cpn} — ${found.project_name}`;
+            document.getElementById('edit-qty-input').value = found.qty;
+            document.getElementById('editQtyModal').classList.add('active');
+        }
+        function closeEditQty() { document.getElementById('editQtyModal').classList.remove('active'); }
+        async function saveEditQty() {
+            const sid = document.getElementById('edit-qty-shipment-id').value;
+            const qty = parseInt(document.getElementById('edit-qty-input').value, 10);
+            if (!qty || qty <= 0) { alert('Please enter a valid qty.'); return; }
+            const { error } = await supabaseClient.from('shipments').update({ qty }).eq('id', sid);
+            if (error) { alert('Failed to update qty: ' + error.message); return; }
+            closeEditQty();
+            showToast('Qty updated.');
+            await loadAllData();
+        }
+
+        /* ===================================================================== */
+        /* LOGOUT MODAL                                                          */
+        /* ===================================================================== */
+        function openLogoutModal() {
+            const modal = document.getElementById('logout-modal');
+            const confirmBtn = document.getElementById('confirm-logout-btn');
+            confirmBtn.disabled = false;
+            confirmBtn.innerText = 'Yes, Logout';
+            modal.classList.add('active');
+        }
+        function closeLogoutModal() { document.getElementById('logout-modal').classList.remove('active'); }
+        function handleBackdropClick(event) { if (event.target.id === 'logout-modal') closeLogoutModal(); }
+        async function confirmLogout() {
+            const confirmBtn = document.getElementById('confirm-logout-btn');
+            confirmBtn.disabled = true;
+            confirmBtn.innerText = 'Signing out...';
+            await supabaseClient.auth.signOut();
+            window.location.href = 'index.html';
+        }
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeLogoutModal();
+                closeAddShipmentModal();
+                closeEditShipmentModal();
+                closeDeleteAWBConfirm();
+                closeDeleteItemConfirm();
+                closeEditQty();
+            }
+        });
+
+        /* ===================================================================== */
+        /* SIDEBAR                                                               */
+        /* ===================================================================== */
+        const ICONS = {
+            calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>',
+            dashboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg>',
+            projects: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>',
+            users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>',
+            truck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>',
+            file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>'
+        };
+
+        const NAV_GROUPS = [
+            {
+                label: 'Main Menu',
+                items: [
+                    { id: 'dashboard', text: 'Dashboard', icon: 'dashboard', href: 'dashboard.html' },
+                    { id: 'projects', text: 'Projects', icon: 'projects', href: 'project.html' },
+                    { id: 'milestones', text: 'Milestones', icon: 'calendar', href: 'milestones.html' }
+                ]
+            },
+            {
+                label: 'Management',
+                items: [
+                    { id: 'technicians', text: 'Technicians', icon: 'users', href: 'teknisi.html' },
+                    { id: 'shipments', text: 'Shipments', icon: 'truck', href: 'shipment.html' },
+                    { id: 'reports', text: 'Reports', icon: 'file', href: 'report.html' }
+                ]
+            }
+        ];
+
+        function isMobile() { return window.matchMedia('(max-width: 900px)').matches; }
+        function isNavActive(item) {
+            const page = (location.pathname.split('/').pop() || 'dashboard.html').toLowerCase();
+            return page === item.href.toLowerCase();
+        }
+        function renderSidebar() {
+            const nav = document.getElementById('sidebar-nav');
+            nav.innerHTML = NAV_GROUPS.map(group => `
+                <div class="nav-section-label">${group.label}</div>
+                ${group.items.map(item => `
+                    <a class="nav-link ${isNavActive(item) ? 'active' : ''}" href="${item.href}"
+                       title="${item.text}" ${item.soon ? 'data-soon="1"' : ''}
+                       ${isNavActive(item) ? 'aria-current="page"' : ''}>
+                        ${ICONS[item.icon]}
+                        <span class="nav-text">${item.text}</span>
+                        ${item.soon ? '<span class="nav-soon">Soon</span>' : ''}
+                    </a>
+                `).join('')}
+            `).join('');
+        }
+        function toggleSidebar() {
+            if (isMobile()) {
+                document.body.classList.toggle('sidebar-open');
+            } else {
+                const collapsed = document.body.classList.toggle('sidebar-collapsed');
+                try { localStorage.setItem('sidebarCollapsed', collapsed ? '1' : '0'); } catch (e) {}
+            }
+        }
+        function closeSidebarMobile() { document.body.classList.remove('sidebar-open'); }
+
+        (function initSidebar() {
+            renderSidebar();
+            try {
+                if (localStorage.getItem('sidebarCollapsed') === '1' && !isMobile()) {
+                    document.body.classList.add('sidebar-collapsed');
+                }
+            } catch (e) {}
+            document.getElementById('menu-toggle').addEventListener('click', toggleSidebar);
+            document.getElementById('sidebar-backdrop').addEventListener('click', closeSidebarMobile);
+            document.getElementById('sidebar-nav').addEventListener('click', function (e) {
+                const link = e.target.closest('a.nav-link');
+                if (!link) return;
+                if (link.dataset.soon === '1') {
+                    e.preventDefault();
+                    showToast(link.getAttribute('title') + ' page is coming soon.');
+                }
+                if (isMobile()) closeSidebarMobile();
+            });
+            window.addEventListener('resize', function () { if (!isMobile()) closeSidebarMobile(); });
+            document.getElementById('today-label').innerText = new Date().toLocaleDateString('en-US', {
+                weekday: 'long', day: '2-digit', month: 'short', year: 'numeric'
+            });
+        })();
+
+        checkUser();
+    </script>
+</body>
+</html>

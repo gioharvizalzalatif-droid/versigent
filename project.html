@@ -1562,9 +1562,26 @@
 
         async function refreshHistoryBadge() {
             if (!isEngineerUser) return;
-            const logs = await fetchCombinedLogs();
             const badge = document.getElementById('history-count-badge');
-            if (badge) badge.innerText = logs.length > 99 ? '99+' : logs.length;
+            if (!badge) return;
+
+            const now = new Date();
+            const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+            try {
+                let query = supabaseClient.from('activity_logs').select('id', { count: 'exact', head: true })
+                    .gte('created_at', start.toISOString()).lt('created_at', end.toISOString());
+                if (projectId) query = query.eq('project_id', String(projectId));
+                const { count, error } = await query;
+                if (error) throw error;
+                badge.innerText = count > 99 ? '99+' : String(count || 0);
+                return;
+            } catch (e) {
+                const logs = await fetchCombinedLogs();
+                const today = dateKey(new Date());
+                const count = logs.filter(log => dateKey(log.created_at) === today).length;
+                badge.innerText = count > 99 ? '99+' : String(count);
+            }
         }
 
         let calMonth = new Date();
@@ -1670,8 +1687,7 @@
             const listEl = document.getElementById('history-list');
             listEl.innerHTML = `<div style="text-align:center; padding:24px; color:#6b7280; font-size:13px;">Memuat riwayat...</div>`;
             cachedLogs = await fetchAllLogs();
-            const badge = document.getElementById('history-count-badge');
-            if (badge) badge.innerText = cachedLogs.length > 99 ? '99+' : cachedLogs.length;
+            refreshHistoryBadge();
             renderActivityHistory();
         }
 

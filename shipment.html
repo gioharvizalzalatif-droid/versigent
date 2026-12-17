@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Shipping Management | Versigent</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -364,6 +364,7 @@
 
         /* AWB Group Cards */
         .awb-group-list { display: flex; flex-direction: column; gap: 16px; }
+        .shipment-toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
         .awb-group-card {
             background: var(--surface);
             border-radius: var(--radius-md);
@@ -806,10 +807,13 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                             <input type="text" id="search-input" placeholder="Search AWB, CPN, project, carrier..." oninput="renderShipments()">
                         </div>
+                        <div class="shipment-toolbar-actions">
+                        <button class="btn btn-secondary" onclick="downloadAWBData()">&#11015; Download AWB Data</button>
                         <button class="btn btn-primary" onclick="openAddShipmentModal()">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                             Add AWB
                         </button>
+                        </div>
                     </div>
                 </div>
 
@@ -827,6 +831,28 @@
                     <h3>Loading shipments...</h3>
                     <p>Fetching latest AWB records from database.</p>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="awbImportModal" class="modal">
+        <div class="modal-content" style="max-width:620px;">
+            <div class="modal-header">
+                <h3>Import AWB / Shipment Excel</h3>
+                <span class="close" onclick="closeAWBImportModal()">&times;</span>
+            </div>
+            <p style="font-size:12.5px;color:#64748b;margin-bottom:14px;">Download template for the required columns. Each row represents one item in an AWB. Project ID and CPN must match existing project items. The AWB file will be saved as shipment records.</p>
+            <div class="form-group">
+                <button type="button" class="btn btn-download" onclick="downloadAWBTemplate()" style="width:100%;">&#11015; Download Colored AWB Template</button>
+            </div>
+            <div class="form-group">
+                <label for="awb-import-file">Choose Excel file (.xlsx / .xls / .csv)</label>
+                <input type="file" id="awb-import-file" accept=".xlsx,.xls,.csv">
+            </div>
+            <p id="awb-import-status" style="color:#B86516;font-weight:600;margin:8px 0 14px;font-size:12.5px;"></p>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeAWBImportModal()">Close</button>
+                <button type="button" class="btn btn-success" onclick="importAWBFile()">Import AWB</button>
             </div>
         </div>
     </div>
@@ -1103,6 +1129,221 @@
             const d = new Date(tgl);
             if (isNaN(d)) return tgl;
             return `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+        }
+
+        const AWB_IMPORT_HEADERS = [
+            'AWB', 'Shipment Date', 'Project ID', 'Project', 'CPN', 'Qty', 'Status',
+            'Shipped From', 'Shipped To', 'Carrier', 'Shipper', 'Payment',
+            'Invoice No', 'Container No', 'Seal No', 'Keterangan'
+        ];
+
+        function createStyledWorkbookSheet(title, subtitle, headers, rows, widths, numericColumns = []) {
+            const sheet = XLSX.utils.aoa_to_sheet([[title], [subtitle], [], headers, ...rows]);
+            const lastColumn = headers.length - 1;
+            sheet['!merges'] = [
+                { s: { r: 0, c: 0 }, e: { r: 0, c: lastColumn } },
+                { s: { r: 1, c: 0 }, e: { r: 1, c: lastColumn } }
+            ];
+            sheet['!cols'] = widths.map(wch => ({ wch }));
+            sheet['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 3, c: 0 }, e: { r: Math.max(3, rows.length + 3), c: lastColumn } }) };
+            const border = {
+                top: { style: 'thin', color: { rgb: 'E2E8F0' } },
+                bottom: { style: 'thin', color: { rgb: 'E2E8F0' } },
+                left: { style: 'thin', color: { rgb: 'E2E8F0' } },
+                right: { style: 'thin', color: { rgb: 'E2E8F0' } }
+            };
+            for (let column = 0; column <= lastColumn; column++) {
+                const titleCell = sheet[XLSX.utils.encode_cell({ r: 0, c: column })];
+                if (titleCell) titleCell.s = { fill: { fgColor: { rgb: '172033' } }, font: { name: 'Aptos Display', sz: 16, bold: true, color: { rgb: 'FFFFFF' } } };
+                const subtitleCell = sheet[XLSX.utils.encode_cell({ r: 1, c: column })];
+                if (subtitleCell) subtitleCell.s = { fill: { fgColor: { rgb: 'FFF4E8' } }, font: { name: 'Aptos', sz: 10, italic: true, color: { rgb: '7C4A18' } } };
+                const headerCell = sheet[XLSX.utils.encode_cell({ r: 3, c: column })];
+                if (headerCell) headerCell.s = { fill: { fgColor: { rgb: 'D47E27' } }, font: { name: 'Aptos', sz: 10, bold: true, color: { rgb: 'FFFFFF' } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border };
+            }
+            for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+                for (let column = 0; column <= lastColumn; column++) {
+                    const cell = sheet[XLSX.utils.encode_cell({ r: rowIndex + 4, c: column })];
+                    if (!cell) continue;
+                    cell.s = {
+                        fill: { fgColor: { rgb: rowIndex % 2 ? 'F8FAFC' : 'FFFFFF' } },
+                        font: { name: 'Aptos', sz: 10, color: { rgb: '1E293B' } },
+                        alignment: { vertical: 'center', wrapText: true },
+                        border,
+                        ...(numericColumns.includes(column) ? { numFmt: '#,##0;[Red]-#,##0;0', alignment: { horizontal: 'right', vertical: 'center' } } : {})
+                    };
+                }
+            }
+            sheet['!rows'] = [{ hpt: 30 }, { hpt: 22 }, { hpt: 8 }, { hpt: 32 }];
+            return sheet;
+        }
+
+        function downloadAWBTemplate() {
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, createStyledWorkbookSheet(
+                'AWB / Shipment Import Template',
+                'Isi satu item per baris. Pertahankan header. Project ID dan CPN harus cocok dengan data project.',
+                AWB_IMPORT_HEADERS,
+                [],
+                [20, 16, 16, 28, 20, 12, 16, 20, 20, 22, 22, 18, 18, 18, 16, 32],
+                [5]
+            ), 'AWB Items');
+            XLSX.writeFile(workbook, 'awb_shipment_import_template.xlsx');
+        }
+
+        function downloadAWBData() {
+            const itemById = new Map(allItems.map(item => [String(item.id), item]));
+            const projectById = new Map(allProjects.map(project => [String(project.id), project]));
+            const rows = allShipments.map(shipment => {
+                const item = itemById.get(String(shipment.project_id));
+                const project = item ? projectById.get(String(item.project_id)) : null;
+                return [
+                    shipment.awb || '', shipment.tanggal_kirim || '',
+                    item?.project_id || '', project?.nama_project || '', item?.cpn || '',
+                    shipment.qty || 0, shipment.status || 'Prepared',
+                    shipment.shipped_from || '', shipment.shipped_to || '',
+                    shipment.carrier || '', shipment.shipper || '', shipment.payment || '',
+                    shipment.invoice_no || '', shipment.container_no || '',
+                    shipment.seal_no || '', shipment.keterangan || ''
+                ];
+            });
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, createStyledWorkbookSheet(
+                'AWB Shipment Data',
+                `All shipment item records · Generated ${new Date().toLocaleString('id-ID')}`,
+                AWB_IMPORT_HEADERS,
+                rows,
+                [20, 16, 16, 28, 20, 12, 16, 20, 20, 22, 22, 18, 18, 18, 16, 32],
+                [5]
+            ), 'AWB Items');
+            XLSX.writeFile(workbook, 'awb_shipment_data.xlsx');
+        }
+
+        function openAWBImportModal() {
+            document.getElementById('awb-import-file').value = '';
+            document.getElementById('awb-import-status').innerText = '';
+            document.getElementById('awbImportModal').classList.add('active');
+        }
+
+        function closeAWBImportModal() {
+            document.getElementById('awbImportModal').classList.remove('active');
+        }
+
+        function importDateToISO(value) {
+            if (typeof value === 'number') {
+                const date = XLSX.SSF.parse_date_code(value);
+                if (!date) return '';
+                return `${date.y}-${String(date.m).padStart(2, '0')}-${String(date.d).padStart(2, '0')}`;
+            }
+            const raw = String(value || '').trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+            const localDate = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+            if (localDate) return `${localDate[3]}-${String(localDate[2]).padStart(2, '0')}-${String(localDate[1]).padStart(2, '0')}`;
+            return '';
+        }
+
+        function normalizedImportHeader(value) {
+            return String(value || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+        }
+
+        async function importAWBFile() {
+            const status = document.getElementById('awb-import-status');
+            const file = document.getElementById('awb-import-file').files[0];
+            if (!file) {
+                status.innerText = 'Select an Excel or CSV file first.';
+                return;
+            }
+            status.innerText = 'Validating file...';
+            try {
+                const workbook = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array' });
+                let sourceRows = null;
+                for (const sheetName of workbook.SheetNames) {
+                    const grid = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { header: 1, defval: '', raw: true });
+                    const headerRow = grid.findIndex(row => {
+                        const headers = row.map(normalizedImportHeader);
+                        return headers.includes('awb') && headers.includes('shipmentdate') && headers.includes('cpn') && headers.includes('qty');
+                    });
+                    if (headerRow >= 0) {
+                        sourceRows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { range: headerRow, defval: '', raw: true });
+                        break;
+                    }
+                }
+                if (!sourceRows?.length) throw new Error('No AWB import table found. Use the AWB template and include AWB, Shipment Date, CPN, and Qty headers.');
+
+                const itemsByCpn = new Map();
+                allItems.forEach(item => {
+                    const key = String(item.cpn || '').trim().toUpperCase();
+                    if (!itemsByCpn.has(key)) itemsByCpn.set(key, []);
+                    itemsByCpn.get(key).push(item);
+                });
+                const projectsByName = new Map();
+                allProjects.forEach(project => {
+                    const key = String(project.nama_project || '').trim().toLowerCase();
+                    if (!projectsByName.has(key)) projectsByName.set(key, []);
+                    projectsByName.get(key).push(project);
+                });
+                const validStatuses = new Set(['prepared', 'in transit', 'delivered', 'cancelled']);
+                const seen = new Set();
+                const payloads = sourceRows.map((row, index) => {
+                    const values = new Map(Object.entries(row).map(([key, value]) => [normalizedImportHeader(key), value]));
+                    const get = key => values.get(normalizedImportHeader(key));
+                    const awb = String(get('AWB') || '').trim();
+                    const date = importDateToISO(get('Shipment Date'));
+                    const cpn = String(get('CPN') || '').trim();
+                    const qty = Number(get('Qty'));
+                    const statusValue = String(get('Status') || 'Prepared').trim();
+                    const projectIdValue = String(get('Project ID') || '').trim();
+                    const projectName = String(get('Project') || '').trim().toLowerCase();
+                    if (!awb && !cpn && !get('Qty')) return null;
+                    if (!awb || !date || !cpn || !Number.isInteger(qty) || qty <= 0) {
+                        throw new Error(`Row ${index + 1}: AWB, valid Shipment Date, CPN, and positive whole-number Qty are required.`);
+                    }
+                    if (!validStatuses.has(statusValue.toLowerCase())) {
+                        throw new Error(`Row ${index + 1}: unsupported Status "${statusValue}". Use Prepared, In Transit, Delivered, or Cancelled.`);
+                    }
+                    let projectCandidates = projectIdValue
+                        ? allProjects.filter(project => String(project.id) === projectIdValue)
+                        : (projectsByName.get(projectName) || []);
+                    if (projectCandidates.length !== 1) {
+                        throw new Error(`Row ${index + 1}: Project ID/Project must identify exactly one existing project.`);
+                    }
+                    const project = projectCandidates[0];
+                    const itemCandidates = (itemsByCpn.get(cpn.toUpperCase()) || [])
+                        .filter(item => String(item.project_id) === String(project.id));
+                    if (itemCandidates.length !== 1) {
+                        throw new Error(`Row ${index + 1}: CPN "${cpn}" was not found uniquely in project "${project.nama_project}".`);
+                    }
+                    const duplicateKey = `${awb.toLowerCase()}|${date}|${itemCandidates[0].id}`;
+                    if (seen.has(duplicateKey)) throw new Error(`Row ${index + 1}: duplicate CPN in the same AWB and shipment date.`);
+                    seen.add(duplicateKey);
+                    return {
+                        project_id: itemCandidates[0].id,
+                        awb,
+                        tanggal_kirim: date,
+                        qty,
+                        status: statusValue,
+                        shipped_from: String(get('Shipped From') || '').trim() || null,
+                        shipped_to: String(get('Shipped To') || '').trim() || null,
+                        carrier: String(get('Carrier') || '').trim() || null,
+                        shipper: String(get('Shipper') || '').trim() || null,
+                        payment: String(get('Payment') || '').trim() || null,
+                        invoice_no: String(get('Invoice No') || '').trim() || null,
+                        container_no: String(get('Container No') || '').trim() || null,
+                        seal_no: String(get('Seal No') || '').trim() || null,
+                        keterangan: String(get('Keterangan') || '').trim() || null
+                    };
+                }).filter(Boolean);
+                if (!payloads.length) throw new Error('No shipment rows found.');
+
+                for (let start = 0; start < payloads.length; start += 500) {
+                    const { error } = await supabaseClient.from('shipments').insert(payloads.slice(start, start + 500));
+                    if (error) throw new Error(`Saved ${Math.min(start, payloads.length)} of ${payloads.length} rows before failure: ${error.message}`);
+                }
+                status.innerText = `Imported ${payloads.length} AWB item rows successfully.`;
+                await loadAllData();
+                setTimeout(closeAWBImportModal, 1200);
+            } catch (error) {
+                status.innerText = 'Import failed: ' + error.message;
+            }
         }
 
         async function checkUser() {

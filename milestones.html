@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Project Milestones | Versigent</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -673,6 +673,7 @@
         .ms-project.ms-proj-card { margin-bottom: 14px; }
         .ms-project.ms-proj-card:hover { transform: none; }
         .ms-actions { display: inline-flex; gap: 6px; flex-shrink: 0; }
+        .ms-actions { flex-wrap: wrap; }
         .ms-btn { border: 1px solid var(--border-color); background: #fff; color: var(--text-secondary); border-radius: 999px; padding: 6px 13px; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
         .ms-btn:hover { border-color: var(--brand); color: var(--brand-dark); background: #fffaf5; }
         .ms-btn.danger { color: #dc2626; }
@@ -813,7 +814,8 @@
     <div id="ms-import" class="modal-overlay">
         <div class="modal-card ms-dialog" role="dialog" aria-modal="true">
             <h3 id="ms-import-title">Import Matrix</h3>
-            <p>Upload the leadtime plan (.xlsm / .xlsx). Dates are read from the Matrix sheet; cells filled with "O" count as done. Existing done marks are kept.</p>
+            <p>Upload the leadtime plan (.xlsm / .xlsx). Dates are read from the Matrix sheet; cells filled with "O" count as done. Existing done marks are kept. Use the colored template for a clean, compatible format.</p>
+            <button type="button" class="btn btn-secondary" onclick="downloadMatrixTemplate()" style="width:100%;margin-bottom:10px;">&#11015; Download Colored Matrix Template</button>
             <input type="file" id="ms-file" accept=".xlsx,.xlsm,.xls">
             <label class="ms-check"><input type="checkbox" id="ms-add-items"> Also add PNs that are missing from the project item list (with QTY as Order)</label>
             <div class="ms-status" id="ms-import-status"></div>
@@ -991,6 +993,7 @@
                         </div>
                         <span class="ms-actions">
                             <button type="button" class="ms-btn" data-import="${escapeHtml(proj.id)}">Import Matrix</button>
+                            ${rows.length ? `<button type="button" class="ms-btn" data-download-matrix="${escapeHtml(proj.id)}">Download Matrix Data</button>` : ''}
                             ${rows.length ? `<button type="button" class="ms-btn danger" data-clear="${escapeHtml(proj.id)}">Clear</button>` : ''}
                         </span>
                     </div>
@@ -1055,6 +1058,119 @@
 
         /* ---------- Import Matrix dari Excel ---------- */
         const norm = v => String(v ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+        function createStyledMatrixSheet(title, subtitle, headers, rows, widths) {
+            const sheet = XLSX.utils.aoa_to_sheet([[title], [subtitle], [], headers, ...rows]);
+            const lastColumn = headers.length - 1;
+            sheet['!merges'] = [
+                { s: { r: 0, c: 0 }, e: { r: 0, c: lastColumn } },
+                { s: { r: 1, c: 0 }, e: { r: 1, c: lastColumn } }
+            ];
+            sheet['!cols'] = widths.map(wch => ({ wch }));
+            sheet['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 3, c: 0 }, e: { r: Math.max(3, rows.length + 3), c: lastColumn } }) };
+            const border = {
+                top: { style: 'thin', color: { rgb: 'E2E8F0' } },
+                bottom: { style: 'thin', color: { rgb: 'E2E8F0' } },
+                left: { style: 'thin', color: { rgb: 'E2E8F0' } },
+                right: { style: 'thin', color: { rgb: 'E2E8F0' } }
+            };
+            for (let column = 0; column <= lastColumn; column++) {
+                const titleCell = sheet[XLSX.utils.encode_cell({ r: 0, c: column })];
+                if (titleCell) titleCell.s = { fill: { fgColor: { rgb: '172033' } }, font: { name: 'Aptos Display', sz: 16, bold: true, color: { rgb: 'FFFFFF' } } };
+                const subtitleCell = sheet[XLSX.utils.encode_cell({ r: 1, c: column })];
+                if (subtitleCell) subtitleCell.s = { fill: { fgColor: { rgb: 'FFF4E8' } }, font: { name: 'Aptos', sz: 10, italic: true, color: { rgb: '7C4A18' } } };
+                const headerCell = sheet[XLSX.utils.encode_cell({ r: 3, c: column })];
+                if (headerCell) headerCell.s = { fill: { fgColor: { rgb: 'D47E27' } }, font: { name: 'Aptos', sz: 10, bold: true, color: { rgb: 'FFFFFF' } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border };
+            }
+            for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+                for (let column = 0; column <= lastColumn; column++) {
+                    const cell = sheet[XLSX.utils.encode_cell({ r: rowIndex + 4, c: column })];
+                    if (!cell) continue;
+                    cell.s = {
+                        fill: { fgColor: { rgb: rowIndex % 2 ? 'F8FAFC' : 'FFFFFF' } },
+                        font: { name: 'Aptos', sz: 10, color: { rgb: '1E293B' } },
+                        alignment: { vertical: 'center', wrapText: true },
+                        border,
+                        ...(column === 3 ? { numFmt: '#,##0;[Red]-#,##0;0', alignment: { horizontal: 'right', vertical: 'center' } } : {}),
+                        ...(column >= 4 && typeof cell.v === 'number' ? { numFmt: 'dd-mmm-yyyy' } : {})
+                    };
+                }
+            }
+            sheet['!rows'] = [{ hpt: 30 }, { hpt: 22 }, { hpt: 8 }, { hpt: 32 }];
+            return sheet;
+        }
+
+        function matrixHeaders() {
+            return ['PN', 'FAMILY', 'PROJECT', 'QTY', ...MILESTONES.map(m => m.label)];
+        }
+
+        function downloadMatrixTemplate() {
+            const headers = matrixHeaders();
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, createStyledMatrixSheet(
+                'Project Milestone Matrix Template',
+                'Masukkan tanggal target atau O untuk menandai selesai. Jangan ubah header. Satu baris per PN.',
+                headers,
+                [],
+                [22, 30, 16, 12, ...MILESTONES.map(() => 17)]
+            ), 'Matrix');
+            XLSX.writeFile(workbook, 'project_milestone_matrix_template.xlsx');
+        }
+
+        function downloadMatrixData(projectId) {
+            const proj = msProjects.find(p => String(p.id) === String(projectId));
+            if (!proj) return;
+            const projectRows = msRows.filter(row => String(row.project_id) === String(projectId));
+            if (!projectRows.length) {
+                showToast('Tidak ada data Matrix untuk project ini.');
+                return;
+            }
+            const itemByCpn = new Map(msItems
+                .filter(item => String(item.project_id) === String(projectId))
+                .map(item => [norm(item.cpn), item]));
+            const rowsByCpn = new Map();
+            projectRows.forEach(row => {
+                const key = norm(row.cpn);
+                if (!rowsByCpn.has(key)) rowsByCpn.set(key, []);
+                rowsByCpn.get(key).push(row);
+            });
+            const matrixRows = [...rowsByCpn.entries()].map(([key, rows]) => {
+                const item = itemByCpn.get(key);
+                const byMilestone = new Map(rows.map(row => [row.milestone, row]));
+                return [
+                    rows[0].cpn || '', rows[0].family || item?.desc_part || '',
+                    item?.size_harness || '', item?.po_qty || 0,
+                    ...MILESTONES.map(m => {
+                        const milestone = byMilestone.get(m.key);
+                        if (!milestone) return '';
+                        if (milestone.target_date) {
+                            const timestamp = Date.parse(`${milestone.target_date}T00:00:00Z`);
+                            return Number.isNaN(timestamp) ? '' : Math.floor(timestamp / 86400000) + 25569;
+                        }
+                        return milestone.is_done ? 'O' : '';
+                    })
+                ];
+            });
+            const detailHeaders = ['PN', 'FAMILY', 'MILESTONE', 'TARGET DATE', 'DONE', 'COMPLETION DATE'];
+            const detailRows = projectRows.map(row => [
+                row.cpn || '', row.family || '', MILESTONES.find(m => m.key === row.milestone)?.label || row.milestone,
+                row.target_date || '', row.is_done ? 'Yes' : 'No', row.done_date || ''
+            ]);
+            const widths = [22, 30, 16, 12, ...MILESTONES.map(() => 17)];
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, createStyledMatrixSheet(
+                `${proj.nama_project} — Matrix`,
+                `Target dates / done marks · Generated ${new Date().toLocaleString('id-ID')}`,
+                matrixHeaders(), matrixRows, widths
+            ), 'Matrix');
+            XLSX.utils.book_append_sheet(workbook, createStyledMatrixSheet(
+                `${proj.nama_project} — Milestone Records`,
+                'Full detail including completion dates. Matrix sheet is formatted for re-import.',
+                detailHeaders, detailRows, [22, 30, 22, 18, 12, 20]
+            ), 'Milestone Records');
+            const safeName = proj.nama_project.replace(/[^a-z0-9_-]+/gi, '_');
+            XLSX.writeFile(workbook, `${safeName}_matrix_data.xlsx`);
+        }
 
         // nomor seri Excel -> YYYY-MM-DD (tanpa pergeseran zona waktu)
         function serialToISO(n) {
@@ -1151,8 +1267,12 @@
         document.addEventListener('click', e => {
             const tile = e.target.closest('.ms-tile');
             if (tile) { msOpen = { projectId: tile.dataset.project, key: tile.dataset.key }; renderMilestoneDetail(); return; }
-            if (e.target.dataset.import) openMatrixImport(e.target.dataset.import);
-            if (e.target.dataset.clear) clearMatrix(e.target.dataset.clear);
+            const importButton = e.target.closest('[data-import]');
+            if (importButton) openMatrixImport(importButton.dataset.import);
+            const downloadButton = e.target.closest('[data-download-matrix]');
+            if (downloadButton) downloadMatrixData(downloadButton.dataset.downloadMatrix);
+            const clearButton = e.target.closest('[data-clear]');
+            if (clearButton) clearMatrix(clearButton.dataset.clear);
         });
         document.addEventListener('change', e => {
             if (e.target.dataset.row) setMilestoneDone([e.target.dataset.row], e.target.checked);

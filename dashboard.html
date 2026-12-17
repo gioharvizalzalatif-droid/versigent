@@ -880,9 +880,9 @@
                         <button type="button" class="ms-chip" data-ms-filter="DONE" onclick="setMsFilter('DONE', this)">All Done</button>
                     </div>
                     <div class="legend-row">
-                        <span class="ms-pill late">Overdue</span>
-                        <span class="ms-pill today">Due Today</span>
-                        <span class="ms-pill done">Done</span>
+                        <span class="ms-pill late">Overdue / Completed late</span>
+                        <span class="ms-pill today">Due today / Completed on target</span>
+                        <span class="ms-pill done">Completed early / Done</span>
                         <span class="ms-pill">Open</span>
                     </div>
                 </div>
@@ -900,13 +900,12 @@
             <h3 id="ms-detail-title">Milestone</h3>
             <div class="ms-table-wrap">
                 <table class="ms-table">
-                    <thead><tr><th>Part</th><th>Target</th><th>Status</th><th>Done</th></tr></thead>
+                    <thead><tr><th>Part</th><th>Target</th><th>Status</th><th>Completion date</th></tr></thead>
                     <tbody id="ms-detail-body"></tbody>
                 </table>
             </div>
             <div class="modal-actions">
                 <button type="button" class="btn btn-secondary" onclick="closeMilestoneDetail()">Close</button>
-                <button type="button" class="btn btn-secondary done" onclick="markAllDone()">Mark all done</button>
             </div>
         </div>
     </div>
@@ -1002,13 +1001,34 @@
             return r.target_date < today ? 'late' : r.target_date === today ? 'today' : 'open';
         }
 
+        function milestoneVisualStatus(r) {
+            if (!r.is_done || !r.target_date || !r.done_date) return rowStatus(r);
+            return r.done_date > r.target_date ? 'late' : r.done_date === r.target_date ? 'today' : 'done';
+        }
+
+        function milestoneStatusLabel(r) {
+            if (!r.is_done) {
+                return { late: 'Overdue', today: 'Due today', open: 'On schedule' }[rowStatus(r)];
+            }
+            if (r.target_date && r.done_date) {
+                if (r.done_date > r.target_date) return 'Completed late';
+                if (r.done_date < r.target_date) return 'Completed early';
+                return 'Completed on target';
+            }
+            return 'Completed';
+        }
+
         function summarizeStage(rows) {
             const done = rows.filter(r => rowStatus(r) === 'done').length;
             const late = rows.filter(r => rowStatus(r) === 'late').length;
             const today = rows.filter(r => rowStatus(r) === 'today').length;
-            const status = late ? 'late' : today ? 'today' : done === rows.length ? 'done' : 'open';
+            const completedLate = rows.filter(r => milestoneVisualStatus(r) === 'late' && r.is_done).length;
+            const completedOnTarget = rows.filter(r => milestoneVisualStatus(r) === 'today' && r.is_done).length;
+            const status = late || completedLate ? 'late'
+                : today || completedOnTarget ? 'today'
+                : done === rows.length ? 'done' : 'open';
             const max = rows.map(r => r.target_date).filter(Boolean).sort().pop() || null;
-            return { total: rows.length, done, late, today, status, max };
+            return { total: rows.length, done, late, today, completedLate, completedOnTarget, status, max };
         }
 
         async function fetchAllMilestones() {
@@ -1214,7 +1234,12 @@
             const late = rows.filter(r => rowStatus(r) === 'late').length;
             const today = rows.filter(r => rowStatus(r) === 'today').length;
             const open = rows.filter(r => rowStatus(r) === 'open').length;
+            const completedLate = rows.filter(r => r.is_done && milestoneVisualStatus(r) === 'late').length;
+            const completedOnTarget = rows.filter(r => r.is_done && milestoneVisualStatus(r) === 'today').length;
             const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+            const displayStatus = late || completedLate ? 'late'
+                : today || completedOnTarget ? 'today'
+                : done === total ? 'done' : 'open';
 
             const nextTarget = rows
                 .filter(r => !r.is_done && r.target_date)
@@ -1228,7 +1253,7 @@
                 else health = 'OPEN';
             }
 
-            return { rows, total, done, late, today, open, pct, nextTarget, health };
+            return { rows, total, done, late, today, open, completedLate, completedOnTarget, pct, nextTarget, health, displayStatus };
         }
 
         function setMsFilter(filterKey, btnEl) {
@@ -1306,15 +1331,12 @@
                             <tbody>
                                 ${filtered.map(p => {
                                     const s = p.ms;
-                                    let badgeClass = '';
-                                    let badgeText = 'On Track';
-                                    if (s.health === 'ATTENTION') {
-                                        badgeClass = s.late > 0 ? 'late' : 'today';
-                                        badgeText = s.late > 0 ? `${s.late} Overdue` : `${s.today} Due Today`;
-                                    } else if (s.health === 'DONE') {
-                                        badgeClass = 'done';
-                                        badgeText = 'Completed';
-                                    }
+                                    const badgeClass = s.displayStatus === 'open' ? '' : s.displayStatus;
+                                    const badgeText = s.late ? `${s.late} Overdue`
+                                        : s.completedLate ? `${s.completedLate} Completed late`
+                                        : s.today ? `${s.today} Due Today`
+                                        : s.completedOnTarget ? `${s.completedOnTarget} Completed on target`
+                                        : s.health === 'DONE' ? 'Completed' : 'On Track';
                                     return `
                                         <tr>
                                             <td><a class="ms-proj-name" href="project.html?id=${encodeURIComponent(p.id)}">${escapeHtml(p.nama_project)}</a></td>
@@ -1340,10 +1362,12 @@
 
             container.innerHTML = `<div class="ms-proj-grid">` + filtered.map(p => {
                 const s = p.ms;
-                let statusPill = `<span class="ms-pill">On Track</span>`;
-                if (s.late > 0) statusPill = `<span class="ms-pill late">${s.late} Overdue</span>`;
-                else if (s.today > 0) statusPill = `<span class="ms-pill today">${s.today} Due Today</span>`;
-                else if (s.done === s.total) statusPill = `<span class="ms-pill done">Completed</span>`;
+                const statusText = s.late ? `${s.late} Overdue`
+                    : s.completedLate ? `${s.completedLate} Completed late`
+                    : s.today ? `${s.today} Due Today`
+                    : s.completedOnTarget ? `${s.completedOnTarget} Completed on target`
+                    : s.done === s.total ? 'Completed' : 'On Track';
+                const statusPill = `<span class="ms-pill ${s.displayStatus === 'open' ? '' : s.displayStatus}">${statusText}</span>`;
 
                 const stagePills = MILESTONES.map(m => {
                     const list = s.rows.filter(r => r.milestone === m.key);
@@ -1392,17 +1416,13 @@
                 .filter(r => String(r.project_id) === String(msOpen.projectId) && r.milestone === msOpen.key)
                 .sort((a, b) => (a.is_done - b.is_done) || String(a.target_date).localeCompare(String(b.target_date)));
 
-            const label = { late: 'Overdue', today: 'Due today', done: 'Completed', open: 'On schedule' };
             document.getElementById('ms-detail-title').innerText = `${proj.nama_project} — ${m.label}`;
             document.getElementById('ms-detail-body').innerHTML = rows.map(r => `
                 <tr>
                     <td><strong style="color:var(--text-main);">${escapeHtml(r.cpn)}</strong><div class="ms-family">${escapeHtml(r.family)}</div></td>
                     <td>${fmtFullDate(r.target_date)}</td>
-                    <td>
-                        <span class="ms-pill ${rowStatus(r)}">${label[rowStatus(r)]}</span>
-                        ${r.is_done && r.done_date ? `<div class="ms-family">on ${fmtFullDate(r.done_date)}</div>` : ''}
-                    </td>
-                    <td><input type="checkbox" data-ms-row="${r.id}" ${r.is_done ? 'checked' : ''} aria-label="Done"></td>
+                    <td><span class="ms-pill ${milestoneVisualStatus(r)}">${milestoneStatusLabel(r)}</span></td>
+                    <td>${r.is_done && r.done_date ? fmtFullDate(r.done_date) : '-'}</td>
                 </tr>
             `).join('');
             document.getElementById('ms-detail').classList.add('active');
@@ -1413,42 +1433,11 @@
             document.getElementById('ms-detail').classList.remove('active');
         }
 
-        async function setMilestoneDone(ids, done) {
-            const { error } = await supabaseClient
-                .from('project_milestones')
-                .update({ is_done: done, done_date: done ? todayISO() : null })
-                .in('id', ids);
-            if (error) {
-                showToast('Failed to save: ' + error.message);
-                return;
-            }
-            const res = await fetchAllMilestones();
-            if (!res.error) msRows = res.data || [];
-            renderDashboardMilestones();
-            showToast(done ? 'Milestone marked as done.' : 'Milestone unmarked.');
-        }
-
-        function markAllDone() {
-            if (!msOpen) return;
-            const ids = msRows
-                .filter(r => String(r.project_id) === String(msOpen.projectId) && r.milestone === msOpen.key && !r.is_done)
-                .map(r => r.id);
-            if (ids.length && confirm(`Mark ${ids.length} part(s) as done?`)) {
-                setMilestoneDone(ids, true);
-            }
-        }
-
         document.addEventListener('click', function (e) {
             const pill = e.target.closest('.ms-stage-pill');
             if (pill) {
                 msOpen = { projectId: pill.dataset.msProject, key: pill.dataset.msKey };
                 renderMilestoneDetail();
-            }
-        });
-
-        document.addEventListener('change', function (e) {
-            if (e.target.dataset.msRow) {
-                setMilestoneDone([e.target.dataset.msRow], e.target.checked);
             }
         });
 
